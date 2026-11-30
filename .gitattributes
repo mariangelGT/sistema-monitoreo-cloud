@@ -1,0 +1,7 @@
+# Forzar finales de línea LF (Unix) para evitar errores en Ubuntu Server (Azure)
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.tmpl text eol=lf
+Caddyfile text eol=lf

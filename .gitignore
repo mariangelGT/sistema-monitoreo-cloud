@@ -1,0 +1,44 @@
+# =============================================================================
+# Variables de entorno y secretos (NUNCA subir credenciales reales a Git)
+# =============================================================================
+.env
+.env.*
+!.env.example
+
+# =============================================================================
+# Llaves SSH y certificados de Azure / Cloud
+# =============================================================================
+*.pem
+*.key
+*.ppk
+*.pub
+*.crt
+id_rsa*
+id_ed25519*
+
+# =============================================================================
+# Datos persistentes locales de contenedores (en caso de pruebas)
+# =============================================================================
+prometheus_data/
+grafana_data/
+alertmanager_data/
+data/
+
+# =============================================================================
+# Archivos generados en tiempo de ejecución con secretos inyectados
+# =============================================================================
+alertmanager/alertmanager.generated.yml
+
+# =============================================================================
+# Sistema Operativo, IDEs y archivos multimedia pesados
+# =============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.log
+*.tmp
+*.swp
+*.mp4
+*.mkv
