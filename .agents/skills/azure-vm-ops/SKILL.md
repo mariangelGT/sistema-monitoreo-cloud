@@ -6,7 +6,7 @@ description: Runbook para operar la VM Ubuntu 24.04 en Azure por SSH, desplegar 
 # Operación de la VM Azure (solo Integrante A)
 
 ## Regla de aprobación
-Pedir confirmación explícita al usuario ANTES de: `az vm create/delete`, cambios de NSG, `docker system prune`, borrar volúmenes, `rm -rf`, o cualquier acción que consuma créditos de Azure for Students. Nunca imprimir ni commitear `.env`, tokens ni llaves `.pem`.
+Pedir confirmación explícita al usuario ANTES de: `az vm create/delete`, cambios de NSG, `docker system prune`, borrar volúmenes, `rm -rf`, o cualquier acción que consuma créditos de Azure for Students. **PROHIBIDO** leer (`read_file`, `cat`, `Get-Content`, `grep`), imprimir o editar `.env` o `.env.*` (salvo `.env.example`), tokens o llaves `.pem`: solo verificar que `.env` existe con `test -f .env`. Nunca commitear secretos.
 
 ## 1. Diagnóstico post-aprovisionamiento
 ```bash

@@ -10,6 +10,7 @@ Tanto **Antigravity** (Integrante A) como **Claude** (Integrante B) deben leer y
 1. **Prohibición de ejecución pesada local:** Queda estrictamente prohibido instalar Docker Desktop, levantar máquinas virtuales locales (VirtualBox/VMware) o compilar contenedores en las laptops de los integrantes (**Dell Inspiron 15** y **HP EliteBook i5 8va gen**).
 2. **Entorno de ejecución:** El 100% de los contenedores y pruebas de estrés (`stress-ng`) se ejecutan en una máquina virtual **Ubuntu Server 24.04 LTS** desplegada en **Microsoft Azure (Azure for Students)**.
 3. **Cero secretos en Git:** Ningún token real de Telegram, URL real de Webhook de Discord, contraseña de producción ni llave SSH (`.pem`) puede escribirse en archivos rastreados por Git. Todo secreto reside únicamente en el archivo `.env` dentro de la VM de Azure.
+4. **Prohibición de acceso a `.env` por agentes IA:** Ningún agente (ni **Antigravity** ni **Claude Code**) puede leer, mostrar, imprimir en terminal (`cat`, `Get-Content`, `grep`) ni editar archivos `.env` o `.env.*` (salvo `.env.example`). Solo los integrantes humanos crean o editan `.env`; los agentes únicamente pueden comprobar su existencia (`test -f .env`).
 
 ---
 
