@@ -1,0 +1,43 @@
+# =============================================================================
+# Prometheus v2.53.0 — Configuración de scrapeo y alertas
+# Contrato: AGENTS.md §2 (servicios), §3 (job_name y targets), §8.3 (Caddy)
+# Todos los targets se resuelven por nombre dentro de la red Docker monitoring-net.
+# =============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    monitor: "azure-vm-monitoring"
+
+# Ruta relativa a este archivo: funciona montado en /etc/prometheus/ (VM y CI).
+rule_files:
+  - "alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # 1. Autoscrapeo de Prometheus
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  # 2. Métricas del host (VM Ubuntu en Azure): CPU, RAM, swap, disco, red
+  - job_name: "node_exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # 3. Métricas por contenedor Docker
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # 4. App objetivo (Caddy): endpoint nativo de métricas en el puerto admin 2019
+  - job_name: "app_objetivo"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app-objetivo:2019"]

@@ -1,0 +1,36 @@
+# =============================================================================
+# Reglas de alerta obligatorias — Contrato AGENTS.md §3
+# Expresiones y duraciones exactas; no modificar sin PR con [REV] del Integrante A.
+# =============================================================================
+
+groups:
+  - name: app_objetivo
+    rules:
+      - alert: AppObjetivoCaida
+        expr: up{job="app_objetivo"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "App objetivo caída"
+          description: "Prometheus no puede obtener métricas de {{ $labels.instance }} (job app_objetivo) desde hace al menos 15 segundos."
+
+  - name: host_azure_vm
+    rules:
+      - alert: HostUsoAltoCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso alto de CPU en la VM"
+          description: "El uso de CPU en {{ $labels.instance }} es {{ $value | printf \"%.1f\" }}%, por encima del umbral de 75% durante al menos 30 segundos."
+
+      - alert: HostUsoAltoMemoria
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso alto de memoria en la VM"
+          description: "El uso de memoria en {{ $labels.instance }} es {{ $value | printf \"%.1f\" }}%, por encima del umbral de 80% durante al menos 30 segundos."
