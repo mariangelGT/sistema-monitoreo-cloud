@@ -105,3 +105,53 @@ Toda documentación o borrador generado por **Claude** o **Antigravity** para el
 4. **Impresiones** (Doble alcance: **Impresiones de pantalla comentadas** de la instalación, dashboards y pruebas + **Impresiones técnicas y análisis de resultados** del consumo real de recursos).
 5. **Conclusiones** (Vinculadas 1 a 1 con los objetivos y escalabilidad futura).
 6. **Demo funcional** (Guion de 5 minutos ejecutado en vivo + anexo de configuraciones clave).
+
+
+---
+
+## 7. División Oficial de Trabajo y Flujo Git/PRs (Integrante A vs. Integrante B)
+
+### 7.1 Roles y accesos
+
+| | **Integrante A** (Mariangel) | **Integrante B** (Compañero) |
+| :--- | :--- | :--- |
+| Equipo / IA | Dell Inspiron 15 + **Antigravity** | HP EliteBook i5 8va gen + **Claude Code** |
+| Azure | **100% Azure Portal, NSG y acceso SSH exclusivo** a la VM. Gestiona el `.env` real y los túneles SSH | Sin cuenta Azure ni SSH. Valida por web: `http://<IP_AZURE>:3000` (Grafana) y `:8080` (App) |
+| Trabajo en repo | Ramas/PRs | Ramas/PRs |
+
+### 7.2 Propiedad de archivos
+
+| Propietario | Archivos / carpetas |
+| :--- | :--- |
+| **A** | `docker-compose.yml`, `app-objetivo/*`, `scripts/setup-azure-vm.sh`, `scripts/run-stress-test.sh`, `docs/evidencias/*`, `.agents/` |
+| **B** | `prometheus/*`, `alertmanager/alertmanager.yml.tmpl`, `grafana/**`, diagramas e informe en `docs/` |
+| **Compartidos** (cambio solo vía PR con `[REV]` del otro) | `AGENTS.md`, `README.md`, `.gitignore`, `.github/*`, `CLAUDE.md`, `.claude/*` |
+
+### 7.3 Flujo Git
+
+- Ramas: `feat/a-<tema>`, `feat/b-<tema>`, `fix/<tema>`, `docs/<tema>`. Prohibido commitear directo a `main`.
+- Todo PR requiere **revisión cruzada `[REV]`** (el otro integrante) y CI verde (`validate-stack.yml`) antes de fusionar.
+- Un agente IA no edita archivos del otro integrante salvo solicitud explícita o corrección en revisión de PR.
+
+---
+
+## 8. Contratos Técnicos de Integración (Interfaces A ↔ B)
+
+Permiten trabajar en paralelo sin bloquearse.
+
+### 8.1 Alertmanager (B escribe la plantilla, A la monta)
+- `alertmanager/alertmanager.yml.tmpl` usa los placeholders `${TELEGRAM_BOT_TOKEN}`, `${TELEGRAM_CHAT_ID}` y `${DISCORD_WEBHOOK_URL}`.
+- `chat_id: ${TELEGRAM_CHAT_ID}` va **SIN comillas** (Alertmanager v0.27.0 exige `int64`; con comillas falla con `cannot unmarshal !!str into int64`).
+- Alertmanager no expande variables de entorno y su imagen no trae `envsubst`. El renderizado se hace **en el host Ubuntu** (paquete `gettext-base`):
+  ```bash
+  set -a && source .env && set +a && envsubst < alertmanager/alertmanager.yml.tmpl > alertmanager/alertmanager.generated.yml
+  ```
+- `docker-compose.yml` monta `./alertmanager/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro` (el archivo generado está en `.gitignore`).
+
+### 8.2 Grafana provisioning
+- `datasource.yml` fija `uid: prometheus` (url `http://prometheus:9090`).
+- Todos los paneles de `dashboard_proyecto.json` usan `"datasource": { "type": "prometheus", "uid": "prometheus" }`.
+
+### 8.3 Caddy / `app-objetivo` (A escribe, B consume)
+- Web pública en `:80` del contenedor (publicada `0.0.0.0:8080:80`).
+- Métricas nativas accesibles dentro de `monitoring-net` en `app-objetivo:2019/metrics` (para `job_name: "app_objetivo"`).

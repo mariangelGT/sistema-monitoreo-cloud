@@ -60,6 +60,10 @@ flowchart TB
 ## Estructura del Proyecto
 
 * [`AGENTS.md`](./AGENTS.md): Contrato técnico y reglas de coordinación para los agentes de IA (**Antigravity** y **Claude**).
+* [`CLAUDE.md`](./CLAUDE.md) y `.claude/`: Harness de **Claude Code** (Integrante B): reglas, permisos y comandos slash.
+* [`docs/PLAN_Y_DIVISION_TAREAS.md`](./docs/PLAN_Y_DIVISION_TAREAS.md): Plan maestro, división de tareas A/B y checklist por fases.
+* [`.agents/skills/`](./.agents/skills/): Skills de **Antigravity** (operación Azure, auditoría de PRs, evidencias de pruebas).
+* [`.github/`](./.github/): Plantilla de Pull Request y CI de validación (`validate-stack.yml`).
 * [`.env.example`](./.env.example): Plantilla de variables de entorno para Grafana, Telegram Bot y Discord Webhook.
 * `prometheus/`: Configuración de scrapeo (`prometheus.yml`) y umbrales de alerta (`alert_rules.yml`).
 * `alertmanager/`: Configuración de envío dual de alertas a Telegram y Discord.

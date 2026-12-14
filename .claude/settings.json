@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Write(./.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.ppk)",
+      "Read(**/alertmanager.generated.yml)",
+      "Bash(docker compose up:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker run:*)",
+      "Bash(docker build:*)",
+      "Bash(vagrant:*)"
+    ]
+  }
+}

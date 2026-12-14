@@ -42,3 +42,9 @@ Desktop.ini
 *.swp
 *.mp4
 *.mkv
+
+# =============================================================================
+# Configuración local de agentes IA (no compartida)
+# =============================================================================
+.claude/settings.local.json
+CLAUDE.local.md

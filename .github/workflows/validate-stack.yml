@@ -1,0 +1,89 @@
+name: Validate Cloud Monitoring Contract (Cloud-Light CI)
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "docs/**"]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guardrails de seguridad y contrato AGENTS.md
+        run: |
+          set -u
+          fail=0
+          # Archivos prohibidos rastreados
+          bad=$(git ls-files | grep -E '(^|/)\.env$|\.pem$|\.key$|\.ppk$|alertmanager\.generated\.yml$' || true)
+          if [ -n "$bad" ]; then echo "::error::Archivos prohibidos rastreados:"; echo "$bad"; fail=1; fi
+
+          # Tokens/webhooks reales (se excluye .env.example, docs y .github)
+          files=$(git ls-files | grep -Ev '^(\.env\.example|\.github/|docs/|\.claude/|\.agents/|AGENTS\.md|CLAUDE\.md|README\.md)' || true)
+          for f in $files; do
+            [ -f "$f" ] || continue
+            if grep -EnH '[0-9]{8,10}:[A-Za-z0-9_-]{35}\b' "$f"; then echo "::error::Posible token de Telegram en $f"; fail=1; fi
+            if grep -EnH 'discord(app)?\.com/api/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{60,}' "$f"; then echo "::error::Posible webhook real de Discord en $f"; fail=1; fi
+          done
+
+          if [ -f docker-compose.yml ]; then
+            if grep -n ':latest' docker-compose.yml; then echo "::error::Etiqueta :latest prohibida"; fail=1; fi
+            for p in 9090 9093 9100 8081; do
+              if grep -E "^\s*-\s*\"?([0-9.]+:)?${p}:" docker-compose.yml | grep -v '127\.0\.0\.1:'; then
+                echo "::error::Puerto $p debe estar ligado a 127.0.0.1 (o no publicado)"; fail=1
+              fi
+            done
+          fi
+          exit $fail
+
+      - name: Validar scripts Bash (si existen)
+        run: |
+          shopt -s nullglob
+          for f in scripts/*.sh; do
+            if grep -q $'\r' "$f"; then echo "::error::$f tiene finales CRLF"; exit 1; fi
+            bash -n "$f"
+          done
+
+      - name: Validar Prometheus (si existe)
+        run: |
+          if [ -f prometheus/alert_rules.yml ]; then
+            docker run --rm --entrypoint promtool -v "$PWD/prometheus:/etc/prometheus:ro" prom/prometheus:v2.53.0 check rules /etc/prometheus/alert_rules.yml
+          fi
+          if [ -f prometheus/prometheus.yml ]; then
+            if grep -q 'rule_files' prometheus/prometheus.yml && [ ! -f prometheus/alert_rules.yml ]; then
+              echo "prometheus.yml referencia reglas pero alert_rules.yml aun no existe; se omite check config"
+            else
+              docker run --rm --entrypoint promtool -v "$PWD/prometheus:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml
+            fi
+          fi
+
+      - name: Validar plantilla Alertmanager dual (si existe)
+        run: |
+          if [ -f alertmanager/alertmanager.yml.tmpl ]; then
+            export TELEGRAM_BOT_TOKEN="123456789:AAHdummyTokenForCIValidationOnly"
+            export TELEGRAM_CHAT_ID="-100123456789"
+            export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/1234567890/dummyWebhookForCI"
+            envsubst < alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.generated.yml
+            grep -q 'telegram_configs' /tmp/alertmanager.generated.yml || { echo "::error::Falta telegram_configs"; exit 1; }
+            grep -q 'discord_configs' /tmp/alertmanager.generated.yml || { echo "::error::Falta discord_configs"; exit 1; }
+            [ "$(grep -c 'send_resolved: true' /tmp/alertmanager.generated.yml)" -ge 2 ] || { echo "::error::send_resolved: true debe estar en ambos canales"; exit 1; }
+            chmod 644 /tmp/alertmanager.generated.yml
+            docker run --rm --entrypoint amtool -v /tmp/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
+          fi
+
+      - name: Validar dashboards Grafana JSON (si existen)
+        run: |
+          shopt -s nullglob
+          for f in grafana/dashboards/*.json; do jq empty "$f"; done
+
+      - name: Validar docker-compose.yml (si existe)
+        run: |
+          if [ -f docker-compose.yml ]; then
+            cp .env.example .env
+            mkdir -p alertmanager
+            [ -f alertmanager/alertmanager.generated.yml ] || echo "# dummy" > alertmanager/alertmanager.generated.yml
+            docker compose config -q
+            rm -f .env alertmanager/alertmanager.generated.yml
+          fi
