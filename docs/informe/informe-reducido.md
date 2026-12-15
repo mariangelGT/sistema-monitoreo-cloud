@@ -201,7 +201,7 @@ Los tres escenarios generaron su alerta y su recuperación en Telegram y en Disc
 
 ## 5.5 Conclusión general
 
-Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además un asistente interactivo en Telegram y Discord, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio.
+Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además un asistente interactivo en Telegram y Discord, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio. Todo se diseñó buscando que fuera muy amigable y fácil de entender para cualquier usuario que lo utilice, con mensajes en lenguaje claro, indicadores visuales intuitivos en el dashboard y comandos simples como `/estado` o `/ayuda`.
 
 La lección principal es que monitorear no es solo instalar herramientas: hay que decidir cuánto debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos.
 
