@@ -1,0 +1,4 @@
+app_objetivo	up	http://app-objetivo:2019/metrics
+cadvisor	up	http://cadvisor:8080/metrics
+node_exporter	up	http://node-exporter:9100/metrics
+prometheus	up	http://prometheus:9090/metrics
