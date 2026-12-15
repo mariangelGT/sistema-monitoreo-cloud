@@ -6,11 +6,11 @@
 
 **Universidad Católica Andrés Bello**
 
-[PENDIENTE: Facultad]
-[PENDIENTE: Escuela]
+Facultad de Ingeniería
+Escuela de Ingeniería Informática
 
 **Computación en la Nube**
-[PENDIENTE: Sección]
+Sección 001 · NRC 15660
 
 ---
 
@@ -21,13 +21,13 @@
 ---
 
 **Integrantes**
-[PENDIENTE: nombre completo — Integrante A]
-[PENDIENTE: nombre completo — Integrante B]
+Mariangel Goncalves
+David Crespo
 
-**Profesor(a)**
-[PENDIENTE: nombre del profesor]
+**Profesor**
+Jhovert Bravo
 
-Caracas, [PENDIENTE: fecha de entrega]
+Caracas, 15 de diciembre de 2026
 
 </div>
 
