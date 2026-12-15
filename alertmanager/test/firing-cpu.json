@@ -1,0 +1,40 @@
+{
+  "receiver": "telegram-y-discord",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HostUsoAltoCPU",
+        "severity": "warning",
+        "instance": "node-exporter:9100"
+      },
+      "annotations": {
+        "summary_es": "CPU alta en la VM",
+        "description_es": "La CPU de la VM está al 92.3%. Lleva más de 30 segundos por encima del límite del 75%.",
+        "summary_en": "High CPU on the VM",
+        "description_en": "The VM CPU is at 92.3%. It has been above the 75% limit for more than 30 seconds."
+      },
+      "startsAt": "2026-12-20T19:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus:9090/graph",
+      "fingerprint": "0000000000000000"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "HostUsoAltoCPU",
+    "instance": "node-exporter:9100"
+  },
+  "commonLabels": {
+    "alertname": "HostUsoAltoCPU",
+    "severity": "warning",
+    "instance": "node-exporter:9100"
+  },
+  "commonAnnotations": {
+    "summary_es": "CPU alta en la VM",
+    "description_es": "La CPU de la VM está al 92.3%. Lleva más de 30 segundos por encima del límite del 75%.",
+    "summary_en": "High CPU on the VM",
+    "description_en": "The VM CPU is at 92.3%. It has been above the 75% limit for more than 30 seconds."
+  },
+  "externalURL": "http://alertmanager:9093"
+}

@@ -8,7 +8,15 @@
 # El archivo generado está en .gitignore y se monta en el contenedor.
 #
 # IMPORTANTE: chat_id va SIN comillas (Alertmanager exige int64).
+#
+# Mensajes: alertmanager/templates/notificaciones.tmpl (montado en
+# /etc/alertmanager/templates). Variables opcionales del .env:
+#   ALERT_LANG=es|en   idioma de los mensajes (vacío = es)
+#   GRAFANA_URL=...    p. ej. http://<IP_AZURE>:3000, para el enlace al panel
 # =============================================================================
+
+templates:
+  - "/etc/alertmanager/templates/*.tmpl"
 
 route:
   receiver: "telegram-y-discord"
@@ -24,6 +32,9 @@ receivers:
         chat_id: ${TELEGRAM_CHAT_ID}
         parse_mode: "HTML"
         send_resolved: true
+        message: '{{ template "telegram.${ALERT_LANG}" . }}{{ template "enlace.${ALERT_LANG}" "${GRAFANA_URL}" }}'
     discord_configs:
       - webhook_url: "${DISCORD_WEBHOOK_URL}"
         send_resolved: true
+        title: '{{ template "discord.titulo.${ALERT_LANG}" . }}'
+        message: '{{ template "discord.${ALERT_LANG}" . }}{{ template "enlace.${ALERT_LANG}" "${GRAFANA_URL}" }}'
