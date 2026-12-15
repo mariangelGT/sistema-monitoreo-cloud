@@ -108,6 +108,27 @@ Esta sección tiene dos partes:
 
 ## 4.2 Impresiones técnicas y análisis de resultados
 
+### Superficie de red comprobada desde Internet
+
+El 14 de diciembre de 2026, a las 22:20 (hora de Caracas), con el stack completo en ejecución, se intentó abrir cada puerto de la VM desde una red externa, como lo haría cualquier persona en Internet. Se usó `curl` desde el equipo del Integrante B, con un tiempo de espera de 5 a 8 segundos por puerto.
+
+| Puerto | Servicio | Debe estar | Resultado |
+| :--- | :--- | :--- | :--- |
+| 3000 | Grafana | Abierto | ✅ Responde: `/api/health` devuelve 200 en 0,20 s (Grafana 11.1.0, base de datos `ok`) |
+| 8080 | App objetivo | Abierto | ✅ Responde: la página y `/health` devuelven 200 en 0,19–0,23 s |
+| 9090 | Prometheus | Cerrado | ✅ Sin respuesta |
+| 9093 | Alertmanager | Cerrado | ✅ Sin respuesta |
+| 8081 | cAdvisor | Cerrado | ✅ Sin respuesta |
+| 9100 | Node Exporter | Cerrado | ✅ Sin respuesta |
+| 2019 | Métricas de Caddy | Cerrado | ✅ Sin respuesta |
+
+El puerto 22 (SSH) no se incluyó en esta prueba. Está abierto a propósito y es por donde el Integrante A administra la VM.
+
+**Análisis:** desde Internet solo se alcanzan los dos servicios que deben verse: el panel y la aplicación. Los servicios internos están protegidos de dos formas, así que un error en una capa no los expone:
+
+- **Prometheus, Alertmanager y cAdvisor** están atados a `127.0.0.1` en la VM (capa 1) y además el NSG bloquea sus puertos (capa 2).
+- **Node Exporter y las métricas de Caddy** ni siquiera se publican: solo existen dentro de la red Docker.
+
 ### Consumo de recursos
 
 **Memoria por contenedor en reposo frente a su límite**

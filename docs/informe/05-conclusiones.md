@@ -10,11 +10,14 @@ Cada conclusión responde a uno de los objetivos específicos de la sección 2, 
 
 **Criterio:** los 7 contenedores en ejecución, consumo total ≤ 848 MB y solo los puertos 22, 3000 y 8080 abiertos en el NSG.
 
-**Evidencia:** Figuras 4.1 y 4.2 (VM y NSG), 4.3 y 4.6 (consumo), y la tabla de consumo de 4.2.
+**Evidencia:** Figuras 4.1 y 4.2 (VM y NSG), 4.3 y 4.6 (consumo), la tabla de consumo de 4.2 y la comprobación de puertos desde Internet (4.2).
 
-**Resultado:** [PENDIENTE: ¿cumplido? Memoria total medida del stack frente a 848 MB]
+**Resultado:**
 
-**Conclusión:** [PENDIENTE] *Guía de redacción:* afirmar si el stack completo cupo en una VM pequeña (B2als v2, 4 GiB) dentro de su presupuesto, cuánto margen quedó y qué significa: un sistema de monitoreo completo puede operar con pocos recursos si se fijan versiones y límites de memoria. La superficie de red mínima ya está comprobada en la Figura 4.2: solo tres puertos expuestos y los servicios internos accesibles únicamente por túnel SSH.
+- **Superficie de red: cumplido.** Desde Internet solo responden Grafana (3000) y la app (8080); los cinco puertos internos no responden (4.2, "Superficie de red comprobada desde Internet").
+- **Memoria:** [PENDIENTE: memoria total medida del stack frente a 848 MB]
+
+**Conclusión:** [PENDIENTE] *Guía de redacción:* afirmar si el stack completo cupo en una VM pequeña (B2als v2, 4 GiB) dentro de su presupuesto, cuánto margen quedó y qué significa: un sistema de monitoreo completo puede operar con pocos recursos si se fijan versiones y límites de memoria. La superficie de red mínima ya está comprobada dos veces: en la configuración (Figura 4.2, solo tres reglas de entrada) y en la práctica (4.2, ningún puerto interno responde desde Internet).
 
 ## 5.2 OE2 — Recolección de métricas
 
