@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Monitoreo en la Nube — app-objetivo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    main {
+      width: 100%;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.2rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+    .telemetry span { color: var(--muted); }
+    .telemetry strong { color: var(--text); font-weight: 600; }
+    footer {
+      margin-top: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Sistema de Monitoreo en la Nube</h1>
+        <p class="subtitle">Azure + Docker + Prometheus + Grafana · Demo Académica en Vivo</p>
+      </div>
+      <div class="badge" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        Servicio Activo (app-objetivo · Caddy 2.8)
+      </div>
+    </header>
+
+    <section aria-label="Componentes monitoreados">
+      <h2>Componentes Monitoreados</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="card-title">CPU del Host</div>
+          <p class="card-desc">Uso de procesador en la VM Ubuntu vía <code>node_exporter</code> (alerta &gt; 75%).</p>
+        </article>
+        <article class="card">
+          <div class="card-title">Memoria RAM</div>
+          <p class="card-desc">Consumo de RAM y Swap monitoreado en tiempo real (alerta &gt; 80%).</p>
+        </article>
+        <article class="card">
+          <div class="card-title">Contenedores Docker</div>
+          <p class="card-desc">Métricas por servicio en <code>monitoring-net</code> vía <code>cadvisor</code>.</p>
+        </article>
+        <article class="card">
+          <div class="card-title">Disponibilidad Web</div>
+          <p class="card-desc">Sonda de estado <code>up{job="app_objetivo"}</code> y métricas en <code>:2019/metrics</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="telemetry" aria-label="Telemetría del navegador">
+      <div><span>Hora de carga: </span><strong id="load-time">--</strong></div>
+      <div><span>Latencia de carga: </span><strong id="load-latency">--</strong></div>
+      <div><span>Healthcheck: </span><strong><code>/health</code> (200 OK)</strong></div>
+    </section>
+
+    <footer>
+      <span>Imagen: <code>caddy:2.8-alpine</code> · Límite RAM: <code>32m</code></span>
+      <span>Alertas duales: Telegram + Discord (Alertmanager)</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var now = new Date();
+      document.getElementById("load-time").textContent = now.toLocaleString("es-ES", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+
+      function updateLatency() {
+        var el = document.getElementById("load-latency");
+        var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        if (nav && nav.duration > 0) {
+          el.textContent = Math.round(nav.duration) + " ms";
+        } else if (performance.now) {
+          el.textContent = Math.round(performance.now()) + " ms";
+        } else {
+          el.textContent = "< 1 ms";
+        }
+      }
+
+      if (document.readyState === "complete") {
+        updateLatency();
+      } else {
+        window.addEventListener("load", updateLatency, { once: true });
+      }
+    })();
+  </script>
+</body>
+</html>
