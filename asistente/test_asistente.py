@@ -290,7 +290,8 @@ class DiscordCiclo(Base):
         (r,) = self.discord(discord_msg(10, "!estado"))
         self.assertIn("**Estado del sistema**", r)
         self.assertIn("```\nCPU", r)
-        self.assertIn("[📊 Abrir el panel en Grafana →](http://IP_AZURE:3000/d/monitoreo-cloud)", r)
+        self.assertIn("📊 Abrir el panel en Grafana: http://IP_AZURE:3000/d/monitoreo-cloud", r)
+        self.assertNotIn("](", r)
         self.assertNotIn("<b>", r)
         enviado = self.falso.discord_enviados[-1]
         self.assertEqual(enviado["allowed_mentions"], {"parse": []})
@@ -442,7 +443,7 @@ class Utilidades(unittest.TestCase):
 
     def test_html_a_discord(self):
         self.assertEqual(a.html_a_discord("<b>x</b> <code>y</code> &lt;z&gt;"), "**x** `y` <z>")
-        self.assertEqual(a.html_a_discord('<a href="http://h/d">Abrir</a>'), "[Abrir](http://h/d)")
+        self.assertEqual(a.html_a_discord('<a href="http://h/d">Abrir →</a>'), "Abrir: http://h/d")
         self.assertEqual(a.html_a_discord("<pre>a\nb</pre>"), "```\na\nb\n```")
 
     def test_barra(self):

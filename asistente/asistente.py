@@ -263,7 +263,10 @@ def parsear_comando(texto, prefijos=("/",)):
 def html_a_discord(texto):
     """Las respuestas se escriben en el HTML de Telegram; Discord usa Markdown."""
     texto = re.sub(r"<pre>(.*?)</pre>", lambda m: "```\n" + m.group(1) + "\n```", texto, flags=re.S)
-    texto = re.sub(r'<a href="([^"]*)">(.*?)</a>', lambda m: f"[{m.group(2)}]({m.group(1)})", texto)
+    # Discord no siempre convierte [texto](url) en enlace en los mensajes de bots:
+    # se escribe la URL a la vista, que siempre es clicable (la vista previa ya va desactivada).
+    texto = re.sub(r'<a href="([^"]*)">(.*?)</a>',
+                   lambda m: f"{m.group(2).removesuffix(' →')}: {m.group(1)}", texto)
     for etiqueta, marca in (("b", "**"), ("i", "*"), ("code", "`")):
         texto = re.sub(rf"</?{etiqueta}>", marca, texto)
     return html.unescape(texto)
