@@ -55,6 +55,16 @@ def generar():
             "(`.es`) y en inglés (`.en`); el idioma se elige con la variable `ALERT_LANG` del `.env` "
             "(vacía = español) y el enlace usa `GRAFANA_URL`.") + "\n"
 
+    if existe("docker-compose.yml"):
+        compose = bloque(
+            "docker-compose.yml", "yaml",
+            "Levanta los servicios en la red `monitoring-net`. Cada uno tiene imagen con versión fija y límite de "
+            "memoria (`mem_limit`). Solo Grafana (3000) y la app (8080) se publican hacia fuera; Prometheus, "
+            "Alertmanager y cAdvisor quedan atados a `127.0.0.1` y se consultan por túnel SSH.")
+    else:
+        compose = ("[PENDIENTE: dato de A] Fragmento de `docker-compose.yml` con los servicios, imágenes, "
+                   "`mem_limit`, puertos y montajes, cuando esté fusionado en `main`.\n")
+
     return f"""# 6. Demo funcional — Anexo de configuraciones clave
 
 Este anexo reúne las configuraciones que hacen funcionar el monitoreo, copiadas tal cual del repositorio (rama `main`). El guion de la demo de 5 minutos está en la sección 6.1 (`06-demo-funcional.md`).
@@ -91,8 +101,7 @@ El dashboard completo es un JSON extenso, así que aquí se resume panel por pan
 
 ## 6.A.4 Docker Compose
 
-[PENDIENTE: dato de A] Fragmento de `docker-compose.yml` con los servicios, imágenes, `mem_limit`, puertos y montajes, cuando esté fusionado en `main`.
-"""
+{compose}"""
 
 
 def main():

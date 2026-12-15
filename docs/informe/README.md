@@ -31,7 +31,7 @@ La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 
 ## Cómo imprimir
 
-1. **Actualizar el anexo** cuando cambie alguna configuración: `python docs/informe/generar_anexo.py`. La CI falla si el anexo quedó desactualizado.
+1. **Actualizar el anexo** cuando cambie alguna configuración: `python docs/informe/generar_anexo.py`. Si el anexo quedó desactualizado, la CI muestra un aviso, pero no falla. En cuanto `docker-compose.yml` esté en `main`, el anexo lo incluye solo al regenerarlo.
 2. **Unir las secciones** en un solo Markdown:
    - Borrador, con cada `[PENDIENTE]` resaltado en amarillo y un recuadro en cada captura que falta: `python docs/informe/generar_informe.py`.
    - Versión final, que se niega a generarse si queda algún `[PENDIENTE]` o falta una imagen: `python docs/informe/generar_informe.py --final`.
