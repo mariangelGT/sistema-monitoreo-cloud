@@ -146,7 +146,7 @@ flowchart LR
 
 El mismo mensaje existe en **español e inglés**. El idioma se elige con una sola variable (`ALERT_LANG`) y no hay que cambiar ninguna regla.
 
-> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB no alcanza el 80 %. El script `run-stress-test.sh` permite ajustar `STRESS_VM_BYTES`. [PENDIENTE: valor usado por A en la prueba]
+> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB (el valor del plan original) no alcanza el 80 %. Por eso `run-stress-test.sh` usa por defecto `STRESS_VM_BYTES=85%`: el 85 % de la memoria disponible en ese momento, sin importar el tamaño de la VM. [PENDIENTE: confirmar en la Fase 3 que con ese valor la RAM superó el 80 %]
 
 ### Tiempo de detección esperado (teórico)
 

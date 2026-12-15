@@ -45,8 +45,8 @@ Al unir las secciones, la portada pasa a ser una página propia y el anexo se nu
 
 ## Pendientes abiertos
 
-- [ ] Datos institucionales de la portada (escuela, sección, profesor, nombres completos, fecha de entrega).
+- [x] Datos institucionales de la portada (#17, #19). Falta decidir si la fecha queda en el 15 de diciembre o en la fecha real de entrega (31 de diciembre).
 - [ ] Mediciones reales de la VM para las secciones 4 y 5 (consumo en reposo, tiempos de alerta, capturas).
-- [ ] Fragmento de `docker-compose.yml` para el anexo (sección 6.A.4), cuando esté en `main`.
+- [x] `docker-compose.yml` en el anexo (6.A.4), incluido el asistente.
 - [ ] Ensayar el guion de la demo (6.1) con cronómetro y ajustar los tiempos con los medidos en la Fase 3.
-- [ ] Valor de `STRESS_VM_BYTES` usado en la prueba de memoria (la VM tiene 4 GiB; con `400M` no se alcanza el 80%).
+- [ ] Confirmar en la Fase 3 que `STRESS_VM_BYTES=85%` (valor por defecto del script) lleva la RAM por encima del 80 %.
