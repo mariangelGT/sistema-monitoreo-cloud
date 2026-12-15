@@ -146,7 +146,7 @@ class CicloCompleto(Base):
     def test_estado_normal(self):
         r = self.comando("/estado")
         self.assertIn("Estado del sistema", r)
-        self.assertIn("App objetivo: ● <b>arriba</b>", r)
+        self.assertIn("App objetivo: 🟢 <b>arriba</b>", r)
         self.assertIn("12.3%  █░░░░░░░░░", r)
         self.assertIn("<pre>", r)
         self.assertIn("4 de 4 respondiendo", r)
@@ -159,13 +159,13 @@ class CicloCompleto(Base):
         self.falso.valores[a.PROMQL["app"]] = 0
         self.falso.valores[a.PROMQL["cpu"]] = 92.0
         r = self.comando("/estado")
-        self.assertIn("○ <b>CAÍDA</b>", r)
-        self.assertIn("92.0%  █████████░  ▲ sobre 75%", r)
+        self.assertIn("🔴 <b>CAÍDA</b>", r)
+        self.assertIn("92.0%  █████████░  ⚠️ sobre 75%", r)
 
     def test_estado_sin_datos(self):
         self.falso.valores[a.PROMQL["app"]] = None
         r = self.comando("/estado")
-        self.assertIn("App objetivo: sin datos", r)
+        self.assertIn("App objetivo: ⚪ sin datos", r)
 
     def test_prometheus_caido(self):
         self.falso.prometheus_caido = True
@@ -204,10 +204,10 @@ class CicloCompleto(Base):
         ]
         r = self.comando("/alertas")
         lineas = r.split("\n")
-        self.assertEqual(lineas[2], "■ <b>La app objetivo está caída</b>")
+        self.assertEqual(lineas[2], "🔴 <b>La app objetivo está caída</b>")
         self.assertIn("Crítica · disparada · hace 3 min", lineas[3])
-        self.assertEqual(lineas[5], "□ <b>CPU alta en la VM</b>")
-        self.assertIn("Aviso · pendiente", lineas[6])
+        self.assertEqual(lineas[5], "🟠 <b>CPU alta en la VM</b>")
+        self.assertIn("Aviso · ⏳ pendiente", lineas[6])
 
     def test_sin_alertas(self):
         self.assertIn("No hay alertas activas", self.comando("/alertas"))
@@ -233,7 +233,7 @@ class CicloCompleto(Base):
         self.assertIn("English", self.comando("/idioma en"))
         r = self.comando("/status")
         self.assertIn("System status", r)
-        self.assertIn("● <b>up</b>", r)
+        self.assertIn("🟢 <b>up</b>", r)
         self.assertIn("/d/monitoreo-cloud-en", r)
         self.assertIn("“High CPU on the VM” will not notify for 2 h", self.comando("/silence cpu 2h"))
         self.assertIn("español", self.comando("/language es"))
@@ -248,10 +248,17 @@ class CicloCompleto(Base):
 
 
 class Formato(Base):
-    def test_sin_emojis(self):
-        textos = [self.comando(c) for c in ("/estado", "/alertas", "/ayuda", "/silenciar cpu 5m", "/idioma en", "/status")]
-        for texto in textos:
-            self.assertFalse([c for c in texto if ord(c) >= 0x1F000], texto)
+    def test_recursos_alineados(self):
+        # Dentro del bloque monoespaciado no hay emojis antes de las barras: las columnas quedan alineadas
+        r = self.comando("/estado")
+        bloque = r.split("<pre>")[1].split("</pre>")[0].split("\n")
+        self.assertEqual(len(bloque), 4)
+        self.assertEqual({fila.index("%") for fila in bloque}, {13})
+
+    def test_secciones_separadas(self):
+        r = self.comando("/estado")
+        self.assertIn("📋 <b>Estado del sistema</b>\n\n🌐 <b>Aplicación</b>", r)
+        self.assertIn("\n\n🖥️ <b>Recursos de la VM</b>\n<pre>", r)
 
 
 def discord_msg(id_, texto, usuario="dave", bot=False, webhook=False):
@@ -283,7 +290,7 @@ class DiscordCiclo(Base):
         (r,) = self.discord(discord_msg(10, "!estado"))
         self.assertIn("**Estado del sistema**", r)
         self.assertIn("```\nCPU", r)
-        self.assertIn("[Abrir el panel en Grafana →](http://IP_AZURE:3000/d/monitoreo-cloud)", r)
+        self.assertIn("[📊 Abrir el panel en Grafana →](http://IP_AZURE:3000/d/monitoreo-cloud)", r)
         self.assertNotIn("<b>", r)
         enviado = self.falso.discord_enviados[-1]
         self.assertEqual(enviado["allowed_mentions"], {"parse": []})

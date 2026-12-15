@@ -87,16 +87,16 @@ DURACION_MAXIMA = timedelta(hours=24)
 TEXTOS = {
     "es": {
         "ayuda": (
-            "<b>Asistente de monitoreo</b>\n"
+            "🤖 <b>Asistente de monitoreo</b>\n"
             "\n"
-            "<b>Comandos</b>\n"
+            "📋 <b>Comandos</b>\n"
             "/estado — resumen del sistema ahora\n"
             "/alertas — alertas activas\n"
             "/silenciar &lt;alerta&gt; &lt;tiempo&gt; — pausa avisos\n"
             "/idioma es|en — cambia el idioma\n"
             "/ayuda — esta lista\n"
             "\n"
-            "<b>Ejemplos</b>\n"
+            "💡 <b>Ejemplos</b>\n"
             "<code>/silenciar cpu 30m</code>\n"
             "<code>/idioma en</code>\n"
             "\n"
@@ -104,53 +104,53 @@ TEXTOS = {
             "Tiempo: <code>15m</code>, <code>1h</code>… (máximo 24h)"
         ),
         "ayuda_discord": "\n\nEn Discord también sirve <code>!</code> en vez de <code>/</code>, por ejemplo <code>!estado</code>.",
-        "titulo_estado": "<b>Estado del sistema</b>",
-        "seccion_app": "<b>Aplicación</b>",
-        "seccion_recursos": "<b>Recursos de la VM</b>",
+        "titulo_estado": "📋 <b>Estado del sistema</b>",
+        "seccion_app": "🌐 <b>Aplicación</b>",
+        "seccion_recursos": "🖥️ <b>Recursos de la VM</b>",
         "app": "App objetivo",
-        "app_arriba": "● <b>arriba</b>",
-        "app_caida": "○ <b>CAÍDA</b>",
-        "sin_datos": "sin datos",
+        "app_arriba": "🟢 <b>arriba</b>",
+        "app_caida": "🔴 <b>CAÍDA</b>",
+        "sin_datos": "⚪ sin datos",
         "cpu": "CPU",
         "ram": "Memoria",
         "disco": "Disco",
         "swap": "Swap",
-        "servicios": "Servicios vigilados: {arriba} de {total} respondiendo",
-        "alertas_resumen": "Alertas disparadas: {n}",
-        "sobre_umbral": "▲ sobre {u}%",
-        "panel": "Abrir el panel en Grafana →",
-        "sin_alertas": "<b>Alertas activas</b>\n\n✓ No hay alertas activas. Todo en orden.",
-        "titulo_alertas": "<b>Alertas activas</b>",
+        "servicios": "🎯 Servicios vigilados: {arriba} de {total} respondiendo",
+        "alertas_resumen": "🚨 Alertas disparadas: {n}",
+        "sobre_umbral": "⚠️ sobre {u}%",
+        "panel": "📊 Abrir el panel en Grafana →",
+        "sin_alertas": "🚨 <b>Alertas activas</b>\n\n✅ No hay alertas activas. Todo en orden.",
+        "titulo_alertas": "🚨 <b>Alertas activas</b>",
         "critica": "Crítica",
         "aviso": "Aviso",
         "disparada": "disparada",
-        "pendiente": "pendiente (aún no se envía)",
+        "pendiente": "⏳ pendiente (aún no se envía)",
         "hace": "hace {t}",
-        "silencio_ok": "<b>Alerta silenciada</b>\n\n«{alerta}» no enviará avisos durante {dur}.\nPasado ese tiempo vuelve a avisar sola.",
+        "silencio_ok": "🔕 <b>Alerta silenciada</b>\n\n«{alerta}» no enviará avisos durante {dur}.\nPasado ese tiempo vuelve a avisar sola.",
         "silencio_uso": "<b>Uso</b>\n\n<code>/silenciar &lt;alerta&gt; &lt;tiempo&gt;</code>\nPor ejemplo: <code>/silenciar cpu 30m</code>\n\nAlertas: <code>app</code>, <code>cpu</code>, <code>ram</code>, <code>disco</code>",
         "silencio_alerta_desconocida": "No conozco la alerta «{alerta}».\n\nUsa <code>app</code>, <code>cpu</code>, <code>ram</code> o <code>disco</code>.",
         "silencio_tiempo_invalido": "No entendí el tiempo «{tiempo}».\n\nUsa minutos u horas, por ejemplo <code>30m</code> o <code>2h</code> (máximo 24h).",
-        "idioma_ok": "Listo: ahora respondo en español.",
+        "idioma_ok": "🌐 Listo: ahora respondo en español.",
         "idioma_uso": "<b>Uso</b>\n\n<code>/idioma es</code> o <code>/idioma en</code>",
         "desconocido": "No conozco ese comando.\n\nEscribe /ayuda para ver la lista.",
-        "error_prometheus": "<b>Sin conexión con Prometheus</b>\n\nNo pude consultar a Prometheus en este momento. Si persiste, revisa que el contenedor <code>prometheus</code> esté arriba.",
-        "error_alertmanager": "<b>Sin conexión con Alertmanager</b>\n\nNo pude crear el silencio. Si persiste, revisa que el contenedor <code>alertmanager</code> esté arriba.",
+        "error_prometheus": "⚠️ <b>Sin conexión con Prometheus</b>\n\nNo pude consultar a Prometheus en este momento. Si persiste, revisa que el contenedor <code>prometheus</code> esté arriba.",
+        "error_alertmanager": "⚠️ <b>Sin conexión con Alertmanager</b>\n\nNo pude crear el silencio. Si persiste, revisa que el contenedor <code>alertmanager</code> esté arriba.",
         "min": "{n} min",
         "h": "{n} h",
         "seg": "{n} s",
     },
     "en": {
         "ayuda": (
-            "<b>Monitoring assistant</b>\n"
+            "🤖 <b>Monitoring assistant</b>\n"
             "\n"
-            "<b>Commands</b>\n"
+            "📋 <b>Commands</b>\n"
             "/status — system summary right now\n"
             "/alerts — active alerts\n"
             "/silence &lt;alert&gt; &lt;time&gt; — pause notifications\n"
             "/language es|en — change the language\n"
             "/help — this list\n"
             "\n"
-            "<b>Examples</b>\n"
+            "💡 <b>Examples</b>\n"
             "<code>/silence cpu 30m</code>\n"
             "<code>/language es</code>\n"
             "\n"
@@ -158,37 +158,37 @@ TEXTOS = {
             "Time: <code>15m</code>, <code>1h</code>… (24h max)"
         ),
         "ayuda_discord": "\n\nOn Discord you can also use <code>!</code> instead of <code>/</code>, for example <code>!status</code>.",
-        "titulo_estado": "<b>System status</b>",
-        "seccion_app": "<b>Application</b>",
-        "seccion_recursos": "<b>VM resources</b>",
+        "titulo_estado": "📋 <b>System status</b>",
+        "seccion_app": "🌐 <b>Application</b>",
+        "seccion_recursos": "🖥️ <b>VM resources</b>",
         "app": "Target app",
-        "app_arriba": "● <b>up</b>",
-        "app_caida": "○ <b>DOWN</b>",
-        "sin_datos": "no data",
+        "app_arriba": "🟢 <b>up</b>",
+        "app_caida": "🔴 <b>DOWN</b>",
+        "sin_datos": "⚪ no data",
         "cpu": "CPU",
         "ram": "Memory",
         "disco": "Disk",
         "swap": "Swap",
-        "servicios": "Monitored services: {arriba} of {total} responding",
-        "alertas_resumen": "Firing alerts: {n}",
-        "sobre_umbral": "▲ above {u}%",
-        "panel": "Open the Grafana dashboard →",
-        "sin_alertas": "<b>Active alerts</b>\n\n✓ No active alerts. All good.",
-        "titulo_alertas": "<b>Active alerts</b>",
+        "servicios": "🎯 Monitored services: {arriba} of {total} responding",
+        "alertas_resumen": "🚨 Firing alerts: {n}",
+        "sobre_umbral": "⚠️ above {u}%",
+        "panel": "📊 Open the Grafana dashboard →",
+        "sin_alertas": "🚨 <b>Active alerts</b>\n\n✅ No active alerts. All good.",
+        "titulo_alertas": "🚨 <b>Active alerts</b>",
         "critica": "Critical",
         "aviso": "Warning",
         "disparada": "firing",
-        "pendiente": "pending (not sent yet)",
+        "pendiente": "⏳ pending (not sent yet)",
         "hace": "{t} ago",
-        "silencio_ok": "<b>Alert silenced</b>\n\n“{alerta}” will not notify for {dur}.\nAfter that it notifies again on its own.",
+        "silencio_ok": "🔕 <b>Alert silenced</b>\n\n“{alerta}” will not notify for {dur}.\nAfter that it notifies again on its own.",
         "silencio_uso": "<b>Usage</b>\n\n<code>/silence &lt;alert&gt; &lt;time&gt;</code>\nFor example: <code>/silence cpu 30m</code>\n\nAlerts: <code>app</code>, <code>cpu</code>, <code>ram</code>, <code>disk</code>",
         "silencio_alerta_desconocida": "I don't know the alert “{alerta}”.\n\nUse <code>app</code>, <code>cpu</code>, <code>ram</code> or <code>disk</code>.",
         "silencio_tiempo_invalido": "I didn't understand the time “{tiempo}”.\n\nUse minutes or hours, for example <code>30m</code> or <code>2h</code> (24h max).",
-        "idioma_ok": "Done: I will answer in English now.",
+        "idioma_ok": "🌐 Done: I will answer in English now.",
         "idioma_uso": "<b>Usage</b>\n\n<code>/language es</code> or <code>/language en</code>",
         "desconocido": "I don't know that command.\n\nType /help to see the list.",
-        "error_prometheus": "<b>Can't reach Prometheus</b>\n\nI couldn't query Prometheus right now. If it persists, check that the <code>prometheus</code> container is up.",
-        "error_alertmanager": "<b>Can't reach Alertmanager</b>\n\nI couldn't create the silence. If it persists, check that the <code>alertmanager</code> container is up.",
+        "error_prometheus": "⚠️ <b>Can't reach Prometheus</b>\n\nI couldn't query Prometheus right now. If it persists, check that the <code>prometheus</code> container is up.",
+        "error_alertmanager": "⚠️ <b>Can't reach Alertmanager</b>\n\nI couldn't create the silence. If it persists, check that the <code>alertmanager</code> container is up.",
         "min": "{n} min",
         "h": "{n} h",
         "seg": "{n} s",
@@ -599,7 +599,7 @@ class Asistente:
             etiquetas, anot = a.get("labels", {}), a.get("annotations", {})
             critica = etiquetas.get("severity") == "critical"
             disparada = a.get("state") == "firing"
-            icono = "■" if disparada else "□"
+            icono = "🔴" if critica else "🟠"
             gravedad = t["critica"] if critica else t["aviso"]
             resumen = anot.get(f"summary_{self.idioma}") or anot.get("summary") or etiquetas.get("alertname", "?")
             estado = t["disparada"] if disparada else t["pendiente"]

@@ -21,23 +21,23 @@ El idioma inicial es el de `ALERT_LANG`, el mismo de los mensajes de alerta. Si 
 Ejemplo de `/estado` en Telegram:
 
 ```
-Estado del sistema
+📋 Estado del sistema
 
-Aplicación
-App objetivo: ● arriba
-Servicios vigilados: 4 de 4 respondiendo
-Alertas disparadas: 0
+🌐 Aplicación
+App objetivo: 🟢 arriba
+🎯 Servicios vigilados: 4 de 4 respondiendo
+🚨 Alertas disparadas: 0
 
-Recursos de la VM
+🖥️ Recursos de la VM
 CPU       0.7%  ░░░░░░░░░░
 Memoria  21.4%  ██░░░░░░░░
 Disco    21.6%  ██░░░░░░░░
 Swap      0.0%  ░░░░░░░░░░
 
-Abrir el panel en Grafana →
+📊 Abrir el panel en Grafana →
 ```
 
-Los títulos salen en negrita, los recursos en un bloque monoespaciado (las columnas y barras quedan alineadas) y el enlace al panel como texto con hipervínculo. Si la CPU pasa del 75 % o la memoria del 80 %, la fila lo marca: `CPU 92.0%  █████████░  ▲ sobre 75%`. Los mensajes usan símbolos tipográficos (●, ■, █, ▲, →) en vez de emojis, para verse sobrios y uniformes en cualquier dispositivo. En Discord el formato es el mismo, convertido a Markdown.
+Los títulos salen en negrita, los recursos en un bloque monoespaciado (las columnas y barras quedan alineadas) y el enlace al panel como texto con hipervínculo. Si la CPU pasa del 75 % o la memoria del 80 %, la fila lo marca: `CPU 92.0%  █████████░  ⚠️ sobre 75%`. Dentro del bloque de recursos no hay emojis antes de las barras, para que las columnas no se descuadren. En Discord el formato es el mismo, convertido a Markdown.
 
 ## Cómo funciona
 
@@ -129,4 +129,4 @@ En el registro debe aparecer `Discord: bot identificado en el gateway.` y `Asist
 python -m unittest discover -s asistente -v
 ```
 
-Las pruebas levantan servidores falsos de Prometheus, Alertmanager, Telegram y Discord en `localhost`, y un gateway WebSocket falso, y recorren el ciclo completo: comando → consulta → respuesta. También comprueban que los mensajes no tengan emojis, que no se respondan bots ni mensajes viejos y que los tokens no aparezcan en los errores. La CI las ejecuta en cada PR.
+Las pruebas levantan servidores falsos de Prometheus, Alertmanager, Telegram y Discord en `localhost`, y un gateway WebSocket falso, y recorren el ciclo completo: comando → consulta → respuesta. También comprueban que el bloque de recursos quede alineado, que no se respondan bots ni mensajes viejos y que los tokens no aparezcan en los errores. La CI las ejecuta en cada PR.
