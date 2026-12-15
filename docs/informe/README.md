@@ -17,7 +17,7 @@ Para la Fase 3: [`guia-mediciones-fase3.md`](./guia-mediciones-fase3.md) explica
 
 ## Diagramas como imagen
 
-La carpeta [`diagramas/`](./diagramas/) tiene los cuatro diagramas de la sección 3 en tres formatos:
+La carpeta [`diagramas/`](./diagramas/) tiene los cinco diagramas de la sección 3 en tres formatos:
 
 - `.png`, para pegar en Word o en una presentación;
 - `.svg`, en vector, para que no pierda nitidez al imprimir;
@@ -25,7 +25,7 @@ La carpeta [`diagramas/`](./diagramas/) tiene los cuatro diagramas de la secció
 
 La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 
-> Los diagramas de flujo y de secuencia (3.1 y 3.2) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
+> Los diagramas de flujo y de secuencia (3.1, 3.2 y 3.4) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
 
 [`figuras/`](./figuras/) tiene las capturas que usa el informe cuando hace falta una versión distinta a la de `docs/evidencias/`. Por ejemplo, las figuras 4.1 y 4.2 llevan tapados la IP pública, el ID de la suscripción y la cuenta.
 

@@ -26,7 +26,7 @@ Esta sección tiene dos partes:
 ![Figura 4.3 — Consumo por contenedor en reposo](../evidencias/02-baseline-docker-stats.png)
 
 **Figura 4.3 — Salida de `docker stats` con el stack en reposo.** [PENDIENTE: captura de A]
-*Qué debe verse:* los 6 contenedores en ejecución, con su uso de CPU y de memoria frente a su límite (`mem_limit`). Comentar cuánto usa cada uno respecto a su límite y la suma total frente al presupuesto de 800 MB.
+*Qué debe verse:* los 7 contenedores en ejecución, con su uso de CPU y de memoria frente a su límite (`mem_limit`). Comentar cuánto usa cada uno respecto a su límite y la suma total frente al presupuesto de 800 MB.
 
 ![Figura 4.4 — Dashboard de Grafana en reposo](../evidencias/03-grafana-baseline.png)
 
@@ -94,6 +94,16 @@ Esta sección tiene dos partes:
 **Figura 4.15 — Panel "Disponibilidad de la app objetivo".** [PENDIENTE: captura de B]
 *Qué debe verse:* una franja verde (ARRIBA) con un tramo rojo (CAÍDA) del largo de la prueba, y de nuevo verde al recuperarse.
 
+### Extensión — Asistente en Telegram
+
+![Figura 4.16 — Asistente respondiendo en Telegram](../evidencias/15-asistente-telegram.png)
+
+**Figura 4.16 — El asistente responde `/estado`, `/alertas` y `/silenciar` en el grupo de Telegram.** [PENDIENTE: captura de B]
+*Qué debe verse:*
+- la respuesta a `/estado`, con la app 🟢 arriba, los porcentajes de CPU, memoria, disco y swap, "4/4 respondiendo" y el enlace al panel;
+- la confirmación de `/silenciar cpu 30m`;
+- de ser posible, la misma respuesta en inglés tras `/idioma en`.
+
 ---
 
 ## 4.2 Impresiones técnicas y análisis de resultados
@@ -110,7 +120,8 @@ Esta sección tiene dos partes:
 | alertmanager | 64 MB | [PENDIENTE] | [PENDIENTE] |
 | node-exporter | 64 MB | [PENDIENTE] | [PENDIENTE] |
 | app-objetivo | 32 MB | [PENDIENTE] | [PENDIENTE] |
-| **Total del stack** | **800 MB** | [PENDIENTE] | [PENDIENTE] |
+| asistente-telegram | 48 MB | [PENDIENTE] | [PENDIENTE] |
+| **Total del stack** | **848 MB** | [PENDIENTE] | [PENDIENTE] |
 
 Fuente: `baseline-docker-stats.txt` y `baseline-stack-mb.txt`.
 
@@ -124,7 +135,7 @@ Fuente: `baseline-docker-stats.txt` y `baseline-stack-mb.txt`.
 | Disco raíz usado | [PENDIENTE] | — |
 
 **Análisis a redactar con los datos:**
-- ¿El stack completo cabe en el presupuesto de 800 MB? ¿Cuánto margen queda?
+- ¿El stack completo cabe en el presupuesto de 848 MB? ¿Cuánto margen queda?
 - ¿Qué contenedor consume más y por qué? (Se espera que Prometheus y Grafana sean los mayores: uno guarda las series de tiempo y el otro sirve la interfaz web.)
 - ¿Qué proporción de los 4 GiB de la VM ocupa el monitoreo? ¿Se usó swap?
 

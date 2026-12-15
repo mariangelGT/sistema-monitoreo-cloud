@@ -46,6 +46,7 @@ Caracas, 15 de diciembre de 2026
    - 3.1 Arquitectura de la solución en Azure
    - 3.2 Flujo Pull de métricas
    - 3.3 Pipeline dual de alertas (Telegram + Discord)
+   - 3.4 Asistente de monitoreo en Telegram (ChatOps)
 4. Impresiones
    - 4.1 Impresiones de pantalla comentadas
    - 4.2 Impresiones técnicas y análisis de resultados

@@ -65,6 +65,21 @@ def generar():
         compose = ("[PENDIENTE: dato de A] Fragmento de `docker-compose.yml` con los servicios, imágenes, "
                    "`mem_limit`, puertos y montajes, cuando esté fusionado en `main`.\n")
 
+    asistente = ""
+    if existe("asistente/asistente.py"):
+        lineas = len(leer("asistente/asistente.py").splitlines())
+        asistente = f"""
+## 6.A.5 Asistente de Telegram
+
+El código (`asistente/asistente.py`, {lineas} líneas, solo biblioteca estándar de Python) no se reproduce completo por su extensión. Sus piezas clave:
+
+- **Consultas:** usa las mismas expresiones PromQL del dashboard y de las reglas de alerta, así que el asistente y el panel muestran el mismo número.
+- **Silencios:** `POST /api/v2/silences` en Alertmanager, con un único `matcher` por `alertname`, un máximo de 24 horas y el nombre de quien lo pidió en `createdBy`.
+- **Seguridad:** ignora cualquier chat distinto de `TELEGRAM_CHAT_ID`, escapa el texto del usuario antes de responder y nunca escribe el token en los registros.
+- **Configuración** (variables de entorno del servicio `asistente-telegram` en `docker-compose.yml`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALERT_LANG`, `GRAFANA_URL`, `PROMETHEUS_URL` y `ALERTMANAGER_URL`.
+- **Pruebas:** `asistente/test_asistente.py` levanta servidores falsos de Prometheus, Alertmanager y Telegram y recorre cada comando de principio a fin; la CI las ejecuta en cada PR.
+"""
+
     return f"""# 6. Demo funcional — Anexo de configuraciones clave
 
 Este anexo reúne las configuraciones que hacen funcionar el monitoreo, copiadas tal cual del repositorio (rama `main`). El guion de la demo de 5 minutos está en la sección 6.1 (`06-demo-funcional.md`).
@@ -101,7 +116,7 @@ El dashboard completo es un JSON extenso, así que aquí se resume panel por pan
 
 ## 6.A.4 Docker Compose
 
-{compose}"""
+{compose}{asistente}"""
 
 
 def main():

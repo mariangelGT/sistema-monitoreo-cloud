@@ -19,6 +19,8 @@ DS = {"type": "prometheus", "uid": "prometheus"}  # AGENTS.md §8.2
 # Paleta categórica (pasos para superficie oscura) en orden fijo; colores de estado reservados.
 SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23"]
 GOOD, WARNING, CRITICAL = "#0aac23", "#fbb315", "#dc3c3d"
+# El 7.º contenedor no recibe un tono generado: va en gris neutro, con su nombre en la leyenda.
+NEUTRO = "#8e8e8e"
 
 CONTAINERS = ["prometheus", "grafana", "cadvisor", "alertmanager", "node-exporter", "app-objetivo"]
 
@@ -47,7 +49,7 @@ IDIOMAS = {
             "disponibilidad": ("Disponibilidad de la app objetivo", "ARRIBA/CAÍDA del target app_objetivo a lo largo del tiempo."),
             "peticiones": ("Peticiones HTTP a la app (req/s)", "Requiere la directiva metrics de Caddy (métricas HTTP por servidor)."),
             "cpu_cont": ("CPU por contenedor (% de un núcleo)", "Fuente: cAdvisor. 100% equivale a un núcleo completo."),
-            "ram_cont": ("Memoria por contenedor", "Fuente: cAdvisor (working set). Presupuesto total del stack: 800 MB."),
+            "ram_cont": ("Memoria por contenedor", "Fuente: cAdvisor (working set). Presupuesto total del stack: 848 MB."),
             "swap_ts": ("Swap usada (%)", ""),
             "disco_ts": ("Disco raíz usado (%)", ""),
             "red": ("Tráfico de red (bytes/s)", "Interfaces vistas por node-exporter (sin loopback)."),
@@ -74,7 +76,7 @@ IDIOMAS = {
             "disponibilidad": ("Target app availability", "UP/DOWN of the app_objetivo target over time."),
             "peticiones": ("HTTP requests to the app (req/s)", "Requires Caddy's metrics directive (per-server HTTP metrics)."),
             "cpu_cont": ("CPU per container (% of one core)", "Source: cAdvisor. 100% equals one full core."),
-            "ram_cont": ("Memory per container", "Source: cAdvisor (working set). Total stack budget: 800 MB."),
+            "ram_cont": ("Memory per container", "Source: cAdvisor (working set). Total stack budget: 848 MB."),
             "swap_ts": ("Swap used (%)", ""),
             "disco_ts": ("Root disk used (%)", ""),
             "red": ("Network traffic (bytes/s)", "Interfaces seen by node-exporter (no loopback)."),
@@ -146,6 +148,10 @@ def construir(lang):
 
     # Color fijo por contenedor (sigue a la entidad, no al ranking).
     container_overrides = [color_override(f".*{n}.*", SERIES[i]) for i, n in enumerate(CONTAINERS)]
+    # Gris + línea punteada: el gris solo se confunde con el rosa en daltonismo deutan; el trazo lo distingue.
+    asistente = color_override(".*asistente-telegram.*", NEUTRO)
+    asistente["properties"].append({"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}})
+    container_overrides.append(asistente)
     up_mappings = [{"type": "value", "options": {
         "0": {"text": L["caida"], "color": CRITICAL, "index": 0},
         "1": {"text": L["arriba"], "color": GOOD, "index": 1}}}]

@@ -208,7 +208,7 @@ Montaje esperado: ./alertmanager/templates -> /etc/alertmanager/templates
 {{ define "enlace.es" }}{{ if . }}
 📊 Ver panel: {{ . }}/d/monitoreo-cloud{{ end }}{{ end }}
 {{ define "enlace.en" }}{{ if . }}
-📊 Open dashboard: {{ . }}/d/monitoreo-cloud{{ end }}{{ end }}
+📊 Open dashboard: {{ . }}/d/monitoreo-cloud-en{{ end }}{{ end }}
 
 {{/* ---------- Telegram (parse_mode HTML) ---------- */}}
 {{ define "telegram.es" }}
@@ -309,7 +309,7 @@ providers:
 
 ### `grafana/dashboards/dashboard_proyecto.json`
 
-El dashboard completo es un JSON extenso, así que aquí se resume panel por panel con la consulta PromQL que usa. Se refresca cada 10s y muestra por defecto los últimos 30 minutos.
+El dashboard completo es un JSON extenso, así que aquí se resume panel por panel con la consulta PromQL que usa. Se refresca cada 10s y muestra por defecto los últimos 30 minutos. Existe además una versión en inglés con los mismos paneles y consultas (`dashboard_project_en.json`), generada desde la misma definición por `grafana/generar_dashboards.py`; cada versión tiene un enlace a la otra.
 
 | Panel | Tipo | Consulta PromQL |
 | :--- | :--- | :--- |
@@ -331,4 +331,142 @@ El dashboard completo es un JSON extenso, así que aquí se resume panel por pan
 
 ## 6.A.4 Docker Compose
 
-[PENDIENTE: dato de A] Fragmento de `docker-compose.yml` con los servicios, imágenes, `mem_limit`, puertos y montajes, cuando esté fusionado en `main`.
+### `docker-compose.yml`
+
+Levanta los servicios en la red `monitoring-net`. Cada uno tiene imagen con versión fija y límite de memoria (`mem_limit`). Solo Grafana (3000) y la app (8080) se publican hacia fuera; Prometheus, Alertmanager y cAdvisor quedan atados a `127.0.0.1` y se consultan por túnel SSH.
+
+```yaml
+# =============================================================================
+# Stack de Monitoreo Cloud-Native (Azure Ubuntu Server 24.04 LTS)
+# Contrato: AGENTS.md (§1, §2, §3, §4, §8)
+# Presupuesto máximo de RAM: 256 + 256 + 128 + 64 + 64 + 32 = 800 MB
+# =============================================================================
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks:
+      - monitoring-net
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "0.0.0.0:3000:3000"
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: ${GF_USERS_ALLOW_SIGN_UP:-false}
+      TZ: ${TZ:-America/Caracas}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - monitoring-net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: cadvisor
+    restart: unless-stopped
+    mem_limit: 128m
+    privileged: true
+    ports:
+      - "127.0.0.1:8081:8080"
+    command:
+      - "--housekeeping_interval=15s"
+      - "--docker_only=true"
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - monitoring-net
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:9093:9093"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./alertmanager/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/templates:/etc/alertmanager/templates:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - monitoring-net
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    container_name: node-exporter
+    restart: unless-stopped
+    mem_limit: 64m
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    networks:
+      - monitoring-net
+
+  app-objetivo:
+    image: caddy:2.8-alpine
+    container_name: app-objetivo
+    restart: unless-stopped
+    mem_limit: 32m
+    ports:
+      - "0.0.0.0:8080:80"
+    volumes:
+      - ./app-objetivo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app-objetivo/index.html:/srv/index.html:ro
+    networks:
+      - monitoring-net
+
+networks:
+  monitoring-net:
+    driver: bridge
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:
+```
+
+## 6.A.5 Asistente de Telegram
+
+El código (`asistente/asistente.py`, 480 líneas, solo biblioteca estándar de Python) no se reproduce completo por su extensión. Sus piezas clave:
+
+- **Consultas:** usa las mismas expresiones PromQL del dashboard y de las reglas de alerta, así que el asistente y el panel muestran el mismo número.
+- **Silencios:** `POST /api/v2/silences` en Alertmanager, con un único `matcher` por `alertname`, un máximo de 24 horas y el nombre de quien lo pidió en `createdBy`.
+- **Seguridad:** ignora cualquier chat distinto de `TELEGRAM_CHAT_ID`, escapa el texto del usuario antes de responder y nunca escribe el token en los registros.
+- **Configuración** (variables de entorno del servicio `asistente-telegram` en `docker-compose.yml`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALERT_LANG`, `GRAFANA_URL`, `PROMETHEUS_URL` y `ALERTMANAGER_URL`.
+- **Pruebas:** `asistente/test_asistente.py` levanta servidores falsos de Prometheus, Alertmanager y Telegram y recorre cada comando de principio a fin; la CI las ejecuta en cada PR.
