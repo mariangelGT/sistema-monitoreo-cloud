@@ -8,7 +8,7 @@ Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `promethe
 
 ## 3.1 Arquitectura de la solución en Azure
 
-```mermaid
+```mermaid page=portrait
 flowchart TB
     subgraph Local["Equipos locales (Local-Light): sin Docker ni VMs"]
         A["Integrante A<br/>Dell Inspiron 15 + Antigravity<br/>Terminal SSH"]
@@ -65,7 +65,7 @@ flowchart TB
 
 Prometheus no recibe métricas: las **solicita** cada 15 s a cada target por HTTP, dentro de la red `monitoring-net`, y las guarda en su base de datos de series de tiempo (TSDB). Grafana no habla con los exporters: consulta a Prometheus con PromQL.
 
-```mermaid
+```mermaid page=portrait
 sequenceDiagram
     autonumber
     participant P as Prometheus<br/>(TSDB)
@@ -110,7 +110,7 @@ sequenceDiagram
 
 Una alerta pasa por tres estados en Prometheus. Solo cuando llega a **firing** se envía a Alertmanager, que la entrega al mismo tiempo a los dos canales. Cuando la condición desaparece, Alertmanager envía el aviso **resolved** a ambos (`send_resolved: true`).
 
-```mermaid
+```mermaid page=portrait
 stateDiagram-v2
     direction LR
     [*] --> Inactiva
@@ -121,7 +121,7 @@ stateDiagram-v2
     Resuelta --> Inactiva
 ```
 
-```mermaid
+```mermaid page=portrait
 flowchart LR
     R["Prometheus<br/>regla en estado firing"] --> AM["Alertmanager<br/>agrupa por alertname e instance<br/>espera group_wait 10 s"]
     AM --> RCV{"Receiver único<br/>telegram-y-discord"}
@@ -172,7 +172,7 @@ En las alertas de CPU y memoria el tiempo depende además de cuánto tarda la ca
 
 Es la extensión del proyecto. El grupo de Telegram y el canal de Discord, además de **recibir** alertas, pueden **preguntarle** al sistema y **darle órdenes**. El asistente corre como un séptimo contenedor (`asistente-telegram`, 48 MB) dentro de la misma red Docker y atiende los dos canales a la vez.
 
-```mermaid
+```mermaid page=portrait
 sequenceDiagram
     actor U as Equipo
     participant C as Telegram / Discord

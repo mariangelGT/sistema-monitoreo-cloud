@@ -4,6 +4,7 @@ Une las 6 secciones del informe en un solo Markdown listo para imprimir.
 
   python docs/informe/generar_informe.py            # borrador: resalta los [PENDIENTE]
   python docs/informe/generar_informe.py --final    # falla si queda algún [PENDIENTE]
+  python docs/informe/generar_informe.py --final --reducido   # versión corta (informe-reducido.md)
 
 Escribe `informe-completo.md` en la carpeta de salida (por defecto, una carpeta temporal,
 para no versionar copias). Luego se convierte a PDF; ver docs/informe/README.md.
@@ -12,6 +13,8 @@ Ajustes que hace al unir:
 - La portada (1.1) pasa a ser una página propia, sin encabezado.
 - El anexo (6.A.x) se numera como 6.2.x, dentro de la sección 6.
 - En modo borrador, cada [PENDIENTE...] se resalta en amarillo.
+- Párrafos justificados con sangría de primera línea; los pies de figura y las líneas
+  solo en negrita van sin sangría.
 Solo biblioteca estándar.
 """
 
@@ -86,6 +89,12 @@ def portada_html(bloque):
         ".portada .espacio{height:1.1em}"
         ".portada hr{width:40%;margin:1.4em auto}"
         "mark{background:#fff3a3;padding:0 0.15em}"
+        # Párrafos justificados con sangría; make-pdf los deja a la izquierda, por eso !important.
+        "p{text-align:justify !important;text-indent:1.25em !important;hyphens:auto !important;-webkit-hyphens:auto !important}"
+        "li,li p,blockquote p{text-align:justify !important;text-indent:0 !important;hyphens:auto !important;-webkit-hyphens:auto !important}"
+        "p.pie,p.sin-sangria,td p,th p,.portada p{text-indent:0 !important}"
+        "p.sin-sangria{break-after:avoid;page-break-after:avoid}"
+        "p:has(> img),p:has(> figure){text-indent:0 !important;text-align:center !important}"
         ".captura-pendiente{border:2px dashed #999;color:#555;text-align:center;padding:2.2em 1em;margin:0.8em 0}"
         "</style>"
     )
@@ -138,10 +147,28 @@ def resolver_imagenes(linea, final):
     return IMAGEN.sub(cambiar, linea)
 
 
-def unir(final=False):
-    textos = {n: (DIR / n).read_text(encoding="utf-8") for n in SECCIONES}
-    portada, textos["01-preliminares.md"] = preparar_preliminares(textos["01-preliminares.md"])
-    textos["06-anexo-configuraciones.md"] = preparar_anexo(textos["06-anexo-configuraciones.md"])
+PIE = re.compile(r"^\*\*Figura .*")
+SOLO_NEGRITA = re.compile(r"^\*\*[^*]+\*\*$")
+
+
+def marcar_parrafos(linea):
+    """Pies de figura y líneas solo en negrita -> <p> con clase, para quitarles la sangría."""
+    # Líneas vacías alrededor: un bloque HTML se traga las líneas que lo siguen sin separación,
+    # y una lista pegada debajo saldría como texto plano.
+    if PIE.match(linea):
+        return f'\n<p class="pie">{md_en_linea(linea)}</p>\n'
+    if SOLO_NEGRITA.match(linea):
+        return f'\n<p class="sin-sangria">{md_en_linea(linea)}</p>\n'
+    return linea
+
+
+def unir(final=False, reducido=False):
+    secciones = ["informe-reducido.md"] if reducido else SECCIONES
+    textos = {n: (DIR / n).read_text(encoding="utf-8") for n in secciones}
+    primera = secciones[0]
+    portada, textos[primera] = preparar_preliminares(textos[primera])
+    if not reducido:
+        textos["06-anexo-configuraciones.md"] = preparar_anexo(textos["06-anexo-configuraciones.md"])
 
     pendientes = [(n, p) for n, t in textos.items() for p in PENDIENTE.findall(t)]
     pendientes += [("01-preliminares.md (portada)", p) for p in PENDIENTE.findall(portada)]
@@ -151,15 +178,19 @@ def unir(final=False):
             print(f"  {n}: {p}", file=sys.stderr)
         raise SystemExit(1)
 
-    cuerpo = "\n\n".join(textos[n].strip() for n in SECCIONES)
+    cuerpo = "\n\n".join(textos[n].strip() for n in secciones)
     # Los separadores --- entre bloques sobran en papel: cada sección empieza en página nueva.
     cuerpo = fuera_de_codigo(cuerpo, lambda l: "" if l.strip() == "---" else l)
     cuerpo = fuera_de_codigo(cuerpo, lambda l: resolver_imagenes(l, final))
+    cuerpo = fuera_de_codigo(cuerpo, marcar_parrafos)
     if not final:
         resaltar = lambda l: PENDIENTE.sub(lambda m: f"<mark>{html.escape(m.group(0), quote=False)}</mark>", l)
         cuerpo = fuera_de_codigo(cuerpo, resaltar)
         portada = PENDIENTE.sub(lambda m: f"<mark>{m.group(0)}</mark>", portada)
-    return portada + "\n" + cuerpo + "\n", len(pendientes)
+    # lang="es" permite la división en sílabas al justificar. La portada va dentro del mismo
+    # contenedor: si queda fuera, su salto de página y el del primer título no se unen
+    # y aparece una página en blanco.
+    return '<div lang="es">\n\n' + portada + "\n" + cuerpo + "\n\n</div>\n", len(pendientes)
 
 
 def main():
@@ -167,11 +198,12 @@ def main():
     ap.add_argument("--final", action="store_true", help="falla si queda algún [PENDIENTE] y no resalta nada")
     ap.add_argument("--salida", type=Path, default=Path(tempfile.gettempdir()) / "informe-monitoreo",
                     help="carpeta donde escribir informe-completo.md")
+    ap.add_argument("--reducido", action="store_true", help="une la versión corta (informe-reducido.md)")
     args = ap.parse_args()
 
-    texto, n = unir(final=args.final)
+    texto, n = unir(final=args.final, reducido=args.reducido)
     args.salida.mkdir(parents=True, exist_ok=True)
-    destino = args.salida / "informe-completo.md"
+    destino = args.salida / ("informe-reducido.md" if args.reducido else "informe-completo.md")
     destino.write_text(texto, encoding="utf-8", newline="\n")
     print(destino)
     if not args.final:

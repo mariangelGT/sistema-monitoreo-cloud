@@ -35,6 +35,7 @@ La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 2. **Unir las secciones** en un solo Markdown:
    - Borrador, con cada `[PENDIENTE]` resaltado en amarillo y un recuadro en cada captura que falta: `python docs/informe/generar_informe.py`.
    - Versión final, que se niega a generarse si queda algún `[PENDIENTE]` o falta una imagen: `python docs/informe/generar_informe.py --final`.
+   - Versión reducida (unas 16 páginas, mismas 6 secciones con lo esencial), escrita en `informe-reducido.md`: `python docs/informe/generar_informe.py --final --reducido`.
 3. **Convertir a PDF** tamaño carta. Con la herramienta `make-pdf` de gstack (los diagramas Mermaid salen en vector):
    ```bash
    pdf generate <salida>/informe-completo.md informe.pdf --page-size letter --margins 2.5cm --no-confidential
