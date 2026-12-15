@@ -13,11 +13,11 @@ Esta sección tiene dos partes:
 
 ### Infraestructura en Azure
 
-![Figura 4.1 — Resumen de la VM en Azure](../evidencias/01-azure-vm-overview.jpg)
+![Figura 4.1 — Resumen de la VM en Azure](figuras/4-1-azure-vm-resumen.png)
 
-**Figura 4.1 — Máquina virtual `vm-monitoreo-cloud` en el portal de Azure.** La VM está en estado *Running* dentro del grupo de recursos `rg-monitoreo-cloud`, en la suscripción *Azure for Students*, región *North Central US*. Usa Ubuntu 24.04 sobre el tamaño **Standard B2als v2 (2 vCPU, 4 GiB de memoria)**, una serie *burstable* de bajo costo, adecuada para una carga que pasa la mayor parte del tiempo en reposo. La IP pública asignada se omite en el informe porque cambia si la VM se desasigna.
+**Figura 4.1 — Máquina virtual `vm-monitoreo-cloud` en el portal de Azure.** La VM está en estado *Running* dentro del grupo de recursos `rg-monitoreo-cloud`, en la suscripción *Azure for Students*, región *North Central US*. Usa Ubuntu 24.04 sobre el tamaño **Standard B2als v2 (2 vCPU, 4 GiB de memoria)**, una serie *burstable* de bajo costo, adecuada para una carga que pasa la mayor parte del tiempo en reposo. En la captura se taparon la IP pública, el ID de la suscripción y la cuenta: la IP cambia si la VM se desasigna, y ninguno de esos datos debe publicarse junto a un puerto SSH abierto.
 
-![Figura 4.2 — Reglas de entrada del NSG](../evidencias/01b-azure-vm-nsg.png)
+![Figura 4.2 — Reglas de entrada del NSG](figuras/4-2-azure-nsg.png)
 
 **Figura 4.2 — Reglas de entrada del grupo de seguridad de red `vm-monitoreo-cloud-nsg`.** Solo hay tres reglas propias que permiten tráfico: **22** (SSH, prioridad 300), **3000** (Grafana, prioridad 310) y **8080** (aplicación objetivo, prioridad 320). Todo lo demás lo bloquea la regla por defecto `DenyAllInBound`, así que Prometheus (9090), Alertmanager (9093), cAdvisor (8081) y Node Exporter (9100) no son accesibles desde Internet. Azure marca la regla SSH con una advertencia porque admite cualquier origen (*Any*); restringirla a la IP del administrador es una mejora directa (ver 5.6).
 

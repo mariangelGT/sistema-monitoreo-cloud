@@ -1,0 +1,5 @@
+flowchart LR
+    R["Prometheus<br/>regla en estado firing"] --> AM["Alertmanager<br/>agrupa por alertname e instance<br/>espera group_wait 10 s"]
+    AM --> RCV{"Receiver único<br/>telegram-y-discord"}
+    RCV -->|"telegram_configs<br/>send_resolved: true"| TG["Telegram<br/>mensaje al chat del grupo"]
+    RCV -->|"discord_configs<br/>send_resolved: true"| DC["Discord<br/>mensaje en el canal"]

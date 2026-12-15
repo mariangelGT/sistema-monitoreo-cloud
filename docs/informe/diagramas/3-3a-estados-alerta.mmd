@@ -1,0 +1,8 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Inactiva
+    Inactiva --> Pendiente: la expresión PromQL se cumple
+    Pendiente --> Inactiva: deja de cumplirse antes del for
+    Pendiente --> Disparada: se cumple durante todo el for (15 s o 30 s)
+    Disparada --> Resuelta: la expresión deja de cumplirse
+    Resuelta --> Inactiva
