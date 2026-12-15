@@ -1,0 +1,18 @@
+# =============================================================================
+# Grafana 11.1.0 — Proveedor de dashboards auto-aprovisionados
+# Montaje esperado: ./grafana/dashboards -> /var/lib/grafana/dashboards
+# =============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: "monitoreo-cloud"
+    orgId: 1
+    folder: "Monitoreo Cloud"
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
