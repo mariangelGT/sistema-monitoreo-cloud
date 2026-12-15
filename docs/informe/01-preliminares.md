@@ -21,11 +21,11 @@ Sección 001 · NRC 15660
 ---
 
 **Integrantes**
-Mariangel Goncalves
 David Crespo
+Mariangel Goncalves
 
 **Profesor**
-Jhovert Bravo
+Jhoberth Bravo
 
 Caracas, 15 de diciembre de 2026
 

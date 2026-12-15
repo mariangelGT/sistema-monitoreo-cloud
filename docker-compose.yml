@@ -1,7 +1,7 @@
 # =============================================================================
 # Stack de Monitoreo Cloud-Native (Azure Ubuntu Server 24.04 LTS)
 # Contrato: AGENTS.md (§1, §2, §3, §4, §8)
-# Presupuesto máximo de RAM: 256 + 256 + 128 + 64 + 64 + 32 = 800 MB
+# Presupuesto máximo de RAM: 256 + 256 + 128 + 64 + 64 + 32 + 48 = 848 MB
 # =============================================================================
 
 services:
@@ -110,6 +110,37 @@ services:
     volumes:
       - ./app-objetivo/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./app-objetivo/index.html:/srv/index.html:ro
+    networks:
+      - monitoring-net
+
+  asistente-telegram:
+    image: python:3.12.8-alpine3.21
+    container_name: asistente-telegram
+    restart: unless-stopped
+    mem_limit: 48m
+    read_only: true
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - "python"
+      - "-u"
+      - "-B"
+      - "/app/asistente.py"
+    volumes:
+      - ./asistente/asistente.py:/app/asistente.py:ro
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      ALERT_LANG: ${ALERT_LANG:-es}
+      GRAFANA_URL: ${GRAFANA_URL:-}
+      PROMETHEUS_URL: http://prometheus:9090
+      ALERTMANAGER_URL: http://alertmanager:9093
+    depends_on:
+      - prometheus
+      - alertmanager
     networks:
       - monitoring-net
 
