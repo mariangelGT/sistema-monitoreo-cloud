@@ -60,13 +60,17 @@ Se logró instalar, configurar y validar en Microsoft Azure un sistema de monito
 - las muestra en tiempo real en Grafana;
 - avisa simultáneamente por Telegram y Discord, incluyendo cuándo se resuelve cada problema.
 
-Todo corrió en la nube, bajo el enfoque *Cloud-First, Local-Light*: los equipos de los integrantes solo accedieron por SSH y por navegador. El proyecto fue más allá del mínimo pedido:
+Todo corrió en la nube, bajo el enfoque *Cloud-First, Local-Light*: los equipos de los integrantes solo accedieron por SSH y por navegador. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además:
 - un asistente que responde consultas en Telegram y Discord;
 - mensajes bilingües;
 - una alerta predictiva de disco;
 - validaciones automáticas en cada cambio del repositorio.
 
+Además, se cuidó especialmente la experiencia de uso para que el sistema resulte amigable y fácil de entender por quienes lo operen o consulten: alertas redactadas en lenguaje claro, paneles visuales con colores y umbrales explícitos en Grafana, y comandos intuitivos (`/estado`, `/alertas`, `/ayuda`) en Telegram y Discord.
+
 La lección principal es que el monitoreo no se limita a instalar herramientas: hay que decidir cuánto tiempo debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos. Esas decisiones son las que hacen que una alerta sea útil y no ruido.
+
+En el plano profesional, este proyecto refleja prácticas reales de equipos de DevOps, SRE e ingeniería *cloud*, donde la observabilidad y la alerta temprana sostienen la continuidad operativa y los acuerdos de nivel de servicio (SLA). Como futuros ingenieros informáticos, nos prepara para diseñar sistemas no solo funcionales, sino operables, seguros y mantenibles en producción.
 
 ---
 

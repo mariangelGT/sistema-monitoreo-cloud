@@ -11,8 +11,8 @@ Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `promethe
 ```mermaid page=portrait
 flowchart TB
     subgraph Local["Equipos locales (Local-Light): sin Docker ni VMs"]
-        A["Integrante A<br/>Dell Inspiron 15 + Antigravity<br/>Terminal SSH"]
-        B["Integrante B<br/>HP EliteBook i5 + Claude Code<br/>Navegador web"]
+        A["Integrante A<br/>Dell Inspiron 15<br/>Terminal SSH"]
+        B["Integrante B<br/>HP EliteBook i5<br/>Navegador web"]
     end
 
     subgraph Azure["Microsoft Azure · Azure for Students · North Central US · rg-monitoreo-cloud"]

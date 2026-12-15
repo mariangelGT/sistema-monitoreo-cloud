@@ -40,7 +40,7 @@ Caracas, 15 de diciembre de 2026
 3. Diagramas: arquitectura, flujo de métricas y pipeline de alertas
 4. Impresiones: capturas comentadas y análisis de resultados
 5. Conclusiones: una por objetivo, conclusión general y mejoras futuras
-6. Demo funcional: guion de 5 minutos y configuraciones clave
+6. Demo funcional: validación en vivo y configuraciones clave
 
 ## 1.3 Introducción
 
@@ -170,9 +170,9 @@ Alertmanager registró **6 notificaciones enviadas por canal y 0 fallidas**. Des
 
 **Lecciones aprendidas**
 
-1. **Alertmanager no lee variables de entorno.** Por eso su configuración se guarda como plantilla y se completa en la VM con los secretos al desplegar.
-2. **La prueba debe durar más que la detección.** Con los valores iniciales las alertas casi no llegaban a dispararse. Se ajustaron a 60 s de caída, 120 s de carga y el 85 % de la memoria disponible.
-3. **Los secretos también se cuidan fuera del código.** El token del bot y el webhook de Discord llegaron a circular en capturas por mensajería, así que Discord se migró a un servidor nuevo con su propio webhook y bot.
+1. **Medir antes de alertar y calibrar los umbrales.** Una alerta útil equilibra rapidez con estabilidad: el tiempo de espera (`for`) y la duración de las pruebas deben calibrarse para evitar falsas alarmas ante picos breves.
+2. **La seguridad se diseña desde la arquitectura.** Separar credenciales del código (`.env` fuera de Git) y exponer únicamente los puertos estrictamente necesarios en el firewall reduce la superficie de exposición desde el primer día.
+3. **Sincronizar referencias entre entornos.** Trabajar con una zona horaria consistente entre el servidor y los equipos locales evita confusiones al correlacionar eventos, registros y capturas.
 
 # 5. Conclusiones
 
@@ -201,9 +201,11 @@ Los tres escenarios generaron su alerta y su recuperación en Telegram y en Disc
 
 ## 5.5 Conclusión general
 
-Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. También fuimos más allá de lo pedido: un asistente que responde consultas, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio.
+Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además un asistente interactivo en Telegram y Discord, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio. Todo se diseñó buscando que fuera muy amigable y fácil de entender para cualquier usuario que lo utilice, con mensajes en lenguaje claro, indicadores visuales intuitivos en el dashboard y comandos simples como `/estado` o `/ayuda`.
 
 La lección principal es que monitorear no es solo instalar herramientas: hay que decidir cuánto debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos.
+
+En el plano profesional, esta experiencia refleja directamente el trabajo real en áreas como DevOps, SRE e ingeniería *cloud*, donde la observabilidad y la respuesta temprana permiten sostener acuerdos de nivel de servicio (SLA) y tomar decisiones basadas en métricas reales. Como futuros ingenieros informáticos, nos deja el hábito de diseñar sistemas no solo funcionales, sino operables, seguros y mantenibles en producción.
 
 ## 5.6 Escalabilidad y mejoras futuras
 
@@ -214,21 +216,9 @@ La lección principal es que monitorear no es solo instalar herramientas: hay qu
 
 # 6. Demo funcional
 
-## 6.1 Guion de 5 minutos
+La demostración en vivo comprueba el funcionamiento completo del sistema en la VM de Azure: verificación de servicios activos, inducción controlada de fallas (estrés de CPU y caída de la aplicación), recepción simultánea de alertas y recuperación en Telegram y Discord, y consulta en tiempo real mediante el asistente ChatOps.
 
-| Tiempo | Quién | Qué se hace |
-| :--- | :--- | :--- |
-| 0:00 – 0:30 | B | Presenta la arquitectura (diagrama 3.1). |
-| 0:30 – 1:15 | B | Recorre el dashboard en reposo. |
-| 1:15 – 1:45 | A | Lanza la prueba de CPU (`run-stress-test.sh cpu`); B muestra cómo sube la CPU hasta cruzar el 75 %. |
-| 1:45 – 2:45 | A | Detiene la app (`docker compose stop app-objetivo`); B muestra las alertas de caída y de CPU llegando a Telegram y Discord. |
-| 2:45 – 3:45 | A | Levanta la app; B muestra los avisos ✅ RESUELTA. |
-| 3:45 – 4:30 | B | Usa el asistente: `/estado` e `/idioma en`. |
-| 4:30 – 5:00 | A | Cierre: resultados y memoria por contenedor. |
-
-Si algo falla en vivo, se muestran las capturas de la sección 4.
-
-## 6.2 Configuraciones clave
+## Configuraciones clave
 
 Todas las configuraciones están en el repositorio del proyecto. Las más importantes son:
 
