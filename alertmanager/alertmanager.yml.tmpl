@@ -1,0 +1,29 @@
+# =============================================================================
+# Alertmanager v0.27.0 — PLANTILLA (no contiene secretos)
+# Contrato: AGENTS.md §4 (notificación dual) y §8.1 (renderizado con envsubst)
+#
+# Alertmanager NO expande variables de entorno. En la VM (Integrante A):
+#   set -a && source .env && set +a && \
+#   envsubst < alertmanager/alertmanager.yml.tmpl > alertmanager/alertmanager.generated.yml
+# El archivo generado está en .gitignore y se monta en el contenedor.
+#
+# IMPORTANTE: chat_id va SIN comillas (Alertmanager exige int64).
+# =============================================================================
+
+route:
+  receiver: "telegram-y-discord"
+  group_by: ["alertname", "instance"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+
+receivers:
+  - name: "telegram-y-discord"
+    telegram_configs:
+      - bot_token: "${TELEGRAM_BOT_TOKEN}"
+        chat_id: ${TELEGRAM_CHAT_ID}
+        parse_mode: "HTML"
+        send_resolved: true
+    discord_configs:
+      - webhook_url: "${DISCORD_WEBHOOK_URL}"
+        send_resolved: true
