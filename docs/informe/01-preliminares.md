@@ -46,11 +46,17 @@ Caracas, 15 de diciembre de 2026
    - 3.1 Arquitectura de la solución en Azure
    - 3.2 Flujo Pull de métricas
    - 3.3 Pipeline dual de alertas (Telegram + Discord)
-   - 3.4 Asistente de monitoreo en Telegram (ChatOps)
+   - 3.4 Asistente de monitoreo en Telegram y Discord (ChatOps)
 4. Impresiones
    - 4.1 Impresiones de pantalla comentadas
    - 4.2 Impresiones técnicas y análisis de resultados
 5. Conclusiones
+   - 5.1 OE1: Despliegue de la infraestructura
+   - 5.2 OE2: Recolección de métricas
+   - 5.3 OE3: Visualización
+   - 5.4 OE4: Detección y notificación dual
+   - 5.5 Conclusión general
+   - 5.6 Escalabilidad y mejoras futuras
 6. Demo funcional
    - 6.1 Guion de 5 minutos
    - 6.2 Anexo de configuraciones clave

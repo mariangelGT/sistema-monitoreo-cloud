@@ -1,19 +1,19 @@
 sequenceDiagram
-    actor U as Equipo (grupo de Telegram)
-    participant T as Telegram
+    actor U as Equipo
+    participant C as Telegram / Discord
     participant A as asistente-telegram
     participant P as Prometheus
     participant M as Alertmanager
 
-    loop Long polling (sin puertos abiertos)
-        A->>T: getUpdates
-        T-->>A: comandos nuevos
+    loop Consulta periódica (sin puertos abiertos)
+        A->>C: ¿comandos nuevos? (Telegram: long polling · Discord: API cada 3 s)
+        C-->>A: comandos
     end
-    U->>T: /estado
+    U->>C: /estado (o !estado en Discord)
     A->>P: consultas PromQL (red monitoring-net)
     P-->>A: valores actuales
-    A->>T: respuesta
-    T-->>U: resumen del sistema
-    U->>T: /silenciar cpu 30m
+    A->>C: respuesta en el mismo canal
+    C-->>U: resumen del sistema
+    U->>C: /silenciar cpu 30m
     A->>M: POST /api/v2/silences
-    A->>T: confirmación
+    A->>C: confirmación

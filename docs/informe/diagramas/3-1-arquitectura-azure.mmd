@@ -22,7 +22,7 @@ flowchart TB
 
     subgraph Canales["Canales de notificación"]
         TG["Telegram Bot"]
-        DC["Discord Webhook"]
+        DC["Discord<br/>(webhook + bot)"]
     end
 
     A -->|"SSH :22 + túneles a :9090 y :9093"| NSG
@@ -39,3 +39,4 @@ flowchart TB
     ASIS -->|"consultas PromQL"| PROM
     ASIS -->|"crea silencios"| AM
     ASIS -->|"long polling saliente"| TG
+    ASIS -->|"API REST saliente"| DC

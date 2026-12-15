@@ -27,7 +27,7 @@ La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 
 > Los diagramas de flujo y de secuencia (3.1, 3.2 y 3.4) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
 
-[`figuras/`](./figuras/) tiene las capturas que usa el informe cuando hace falta una versión distinta a la de `docs/evidencias/`. Por ejemplo, las figuras 4.1 y 4.2 llevan tapados la IP pública, el ID de la suscripción y la cuenta.
+[`figuras/`](./figuras/) tiene las capturas que usa el informe cuando hace falta una versión distinta a la de `docs/evidencias/`. Por ejemplo, las figuras 4.1 y 4.2 llevan tapados la IP pública, el ID de la suscripción y la cuenta. Las figuras 4.3 a 4.16 las genera `preparar_figuras.py` a partir de las capturas de la Fase 3: reemplaza la IP por `<IP_AZURE>`, recorta la barra del navegador y une Telegram y Discord en una sola imagen.
 
 ## Cómo imprimir
 
@@ -46,7 +46,7 @@ Al unir las secciones, la portada pasa a ser una página propia y el anexo se nu
 ## Pendientes abiertos
 
 - [x] Datos institucionales de la portada (#17, #19). Falta decidir si la fecha queda en el 15 de diciembre o en la fecha real de entrega (31 de diciembre).
-- [ ] Mediciones reales de la VM para las secciones 4 y 5 (consumo en reposo, tiempos de alerta, capturas).
+- [x] Mediciones reales de la VM en las secciones 4 y 5 (#24).
 - [x] `docker-compose.yml` en el anexo (6.A.4), incluido el asistente.
-- [ ] Ensayar el guion de la demo (6.1) con cronómetro y ajustar los tiempos con los medidos en la Fase 3.
-- [ ] Confirmar en la Fase 3 que `STRESS_VM_BYTES=85%` (valor por defecto del script) lleva la RAM por encima del 80 %.
+- [x] Confirmado en la Fase 3: `STRESS_VM_BYTES=85%` llevó la memoria al 88,9–90,7 %.
+- [ ] Ensayar el guion de la demo (6.1) con cronómetro.

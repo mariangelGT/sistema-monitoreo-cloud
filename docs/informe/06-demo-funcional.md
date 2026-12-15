@@ -2,7 +2,7 @@
 
 ## 6.1 Guion de 5 minutos
 
-> **Propuesta del Integrante B para que el Integrante A la ajuste.** Los tiempos de espera de cada alerta salen de la configuración (sección 3.3), no de una medición. Se corrigen con los tiempos reales de la Fase 3 (sección 4.2). [PENDIENTE: validación de A tras el ensayo]
+> Los tiempos del guion están basados en las mediciones de la sección 4.2: cada alerta se dispara al cumplirse su `for` (15 s para la caída y 30 s para la CPU) y el aviso llega a ambos canales en el mismo minuto. La carga de CPU dura 120 s.
 
 ### Reparto de roles
 
@@ -36,7 +36,7 @@
 | 3:45 – 4:30 | B | Extensión del proyecto: escribe `/estado` en el grupo y muestra la respuesta; luego `/idioma en` y `/status` | «Además de avisar, el sistema responde. Y los mensajes pueden ir en español o en inglés.» |
 | 4:30 – 5:00 | A | Cierre: resume las pruebas y muestra la memoria por contenedor tras las pruebas | «Tres escenarios detectados y notificados por dos canales, con todo el stack dentro de su presupuesto de memoria.» |
 
-> La prueba de memoria (`HostUsoAltoMemoria`) **no entra en vivo** por tiempo: dura igual que la de CPU y ocuparía otro minuto y medio. Se muestra con la captura de la Fase 3 (figura 4.10) si el profesor la pide.
+> La prueba de memoria (`HostUsoAltoMemoria`) **no entra en vivo** por tiempo: dura igual que la de CPU y ocuparía otro minuto y medio. Se muestra con las capturas de la Fase 3 (figuras 4.7 y 4.8) si el profesor la pide.
 
 ### Por qué se solapan la CPU y la caída
 
@@ -51,7 +51,7 @@ Hechas una después de otra no caben en 5 minutos. Si se lanzan casi juntas, las
 
 | Problema | Qué hacer |
 | :--- | :--- |
-| No carga Grafana o se cae la conexión | Mostrar las capturas de la sección 4 (figuras 4.4 a 4.15) en el informe impreso o en el portátil |
+| No carga Grafana o se cae la conexión | Mostrar las capturas de la sección 4 (figuras 4.3 a 4.16) en el informe impreso o en el portátil |
 | La alerta tarda más de lo esperado | Seguir con la narración y volver a mirar los canales: la alerta llega sola. A puede mostrar `http://127.0.0.1:9090/alerts` por el túnel SSH para enseñar que está en *Pending* |
 | Llega a Telegram pero no a Discord (o al revés) | Mostrar el canal que sí llegó. A revisa `docker compose logs alertmanager` después de la demo |
 | La VM está apagada | Encenderla desde Azure Portal al menos 10 minutos antes y verificar con `docker compose ps` |

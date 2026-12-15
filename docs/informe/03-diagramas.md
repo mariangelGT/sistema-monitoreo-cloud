@@ -2,7 +2,7 @@
 
 Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `prometheus/`, `alertmanager/`, `grafana/`) y los datos de la VM visibles en las capturas de `docs/evidencias/`. La IP pública no se incluye porque cambia si la VM se desasigna; se escribe `<IP_AZURE>`.
 
-> **Validación pendiente:** el Integrante A debe confirmar estos diagramas contra la VM desplegada (Fase 3). [PENDIENTE: validación de A]
+> Los diagramas se validaron contra la VM desplegada en la Fase 3: los 7 contenedores, los puertos y los flujos coinciden con lo observado en la sección 4.
 
 ---
 
@@ -33,7 +33,7 @@ flowchart TB
 
     subgraph Canales["Canales de notificación"]
         TG["Telegram Bot"]
-        DC["Discord Webhook"]
+        DC["Discord<br/>(webhook + bot)"]
     end
 
     A -->|"SSH :22 + túneles a :9090 y :9093"| NSG
@@ -50,12 +50,13 @@ flowchart TB
     ASIS -->|"consultas PromQL"| PROM
     ASIS -->|"crea silencios"| AM
     ASIS -->|"long polling saliente"| TG
+    ASIS -->|"API REST saliente"| DC
 ```
 
 **Lectura del diagrama**
 
 - **Dos niveles de exposición.** Solo Grafana (3000) y la aplicación (8080) quedan publicados en todas las interfaces de la VM y permitidos por el NSG. Prometheus (9090), Alertmanager (9093) y cAdvisor (8081) se publican únicamente en `127.0.0.1`, y Node Exporter (9100) no se publica: el Integrante A los consulta por túnel SSH y el resto del tráfico ocurre dentro de la red Docker.
-- **Presupuesto de memoria.** La suma de los límites `mem_limit` es **848 MB**: 800 MB del monitoreo (256 + 256 + 128 + 64 + 64 + 32) más 48 MB del asistente. El consumo real en reposo se reporta en la sección 4. [PENDIENTE: dato de A]
+- **Presupuesto de memoria.** La suma de los límites `mem_limit` es **848 MB**: 800 MB del monitoreo (256 + 256 + 128 + 64 + 64 + 32) más 48 MB del asistente. En reposo el stack usó 164 MiB, el 19 % de ese presupuesto (sección 4.2).
 - **Secretos fuera del repositorio.** El token de Telegram, el chat ID y la URL del webhook de Discord viven solo en el archivo `.env` de la VM; la configuración de Alertmanager se genera desde una plantilla con `envsubst` al desplegar.
 
 ---
@@ -130,12 +131,14 @@ flowchart LR
 
 ### Reglas de alerta y escenarios de prueba
 
-| Alerta | Severidad | Condición (PromQL) | `for` | Escenario que la dispara |
+| Alerta | Severidad | Condición (PromQL) | `for` | Cómo se provoca |
 | :--- | :--- | :--- | :--- | :--- |
-| `AppObjetivoCaida` | critical | `up{job="app_objetivo"} == 0` | 15 s | Detener el contenedor `app-objetivo` |
-| `HostUsoAltoCPU` | warning | `100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75` | 30 s | `stress-ng --cpu 2` |
-| `HostUsoAltoMemoria` | warning | `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80` | 30 s | `stress-ng --vm 1 --vm-bytes <STRESS_VM_BYTES>` |
-| `HostDiscoLlenoPronto` *(extensión)* | warning | `predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 6 * 3600) < 0` | 10 min | No se provoca en la demo. Es **predictiva**: avisa cuando, al ritmo de la última hora, el disco se llenaría en menos de 6 horas, antes de que ocurra el problema |
+| `AppObjetivoCaida` | critical | `up{job="app_objetivo"} == 0` | 15 s | Detener la app |
+| `HostUsoAltoCPU` | warning | `100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75` | 30 s | Carga de CPU con `stress-ng` |
+| `HostUsoAltoMemoria` | warning | `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80` | 30 s | Carga de memoria con `stress-ng` |
+| `HostDiscoLlenoPronto` *(extensión)* | warning | `predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 6 * 3600) < 0` | 10 min | No se provoca |
+
+La cuarta alerta es **predictiva**: avisa cuando, al ritmo de la última hora, el disco se llenaría en menos de 6 horas, es decir, antes de que ocurra el problema. Por eso no se prueba en la demo.
 
 **Mensajes que se entienden.** Las notificaciones no muestran las etiquetas internas de Prometheus. Usan una plantilla propia (`alertmanager/templates/notificaciones.tmpl`) que arma un mensaje corto:
 
@@ -146,7 +149,7 @@ flowchart LR
 
 El mismo mensaje existe en **español e inglés**. El idioma se elige con una sola variable (`ALERT_LANG`) y no hay que cambiar ninguna regla.
 
-> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB (el valor del plan original) no alcanza el 80 %. Por eso `run-stress-test.sh` usa por defecto `STRESS_VM_BYTES=85%`: el 85 % de la memoria disponible en ese momento, sin importar el tamaño de la VM. [PENDIENTE: confirmar en la Fase 3 que con ese valor la RAM superó el 80 %]
+> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB (el valor del plan original) no alcanza el 80 %. Por eso `run-stress-test.sh` usa por defecto `STRESS_VM_BYTES=85%`: el 85 % de la memoria disponible en ese momento, sin importar el tamaño de la VM. En la Fase 3, con ese valor la memoria llegó al 88,9–90,7 % y la alerta se disparó (Figuras 4.7 y 4.8).
 
 ### Tiempo de detección esperado (teórico)
 
@@ -159,52 +162,54 @@ Para `AppObjetivoCaida`, el tiempo entre la caída y la notificación depende de
 | Duración mínima en *pendiente* → *disparada* | 15 s (`for`) |
 | Agrupación en Alertmanager antes de enviar | 10 s (`group_wait`) |
 
-Esto da un rango teórico aproximado de **25 a 55 s** desde la caída hasta el mensaje en Telegram y Discord. Es una cota derivada de la configuración, no una medición: el tiempo real medido en la demo se reporta en la sección 4. [PENDIENTE: dato de A]
+Esto da un rango teórico aproximado de **25 a 55 s** desde la caída hasta el mensaje en Telegram y Discord. Es una cota derivada de la configuración, no una medición: en la prueba real, la alerta se disparó 15 s después de detectar la falla y el aviso llegó en el mismo minuto (sección 4.2).
 
 En las alertas de CPU y memoria el tiempo depende además de cuánto tarda la carga en superar el umbral; en CPU, la expresión promedia la tasa del último minuto (`rate(...[1m])`), lo que suaviza los picos y retrasa un poco el cruce.
 
 ---
 
-## 3.4 Asistente de monitoreo en Telegram (ChatOps)
+## 3.4 Asistente de monitoreo en Telegram y Discord (ChatOps)
 
-Es la extensión del proyecto: el grupo de Telegram, además de **recibir** alertas, puede **preguntarle** al sistema y **darle órdenes**. El asistente corre como un séptimo contenedor (`asistente-telegram`, 48 MB) dentro de la misma red Docker.
+Es la extensión del proyecto. El grupo de Telegram y el canal de Discord, además de **recibir** alertas, pueden **preguntarle** al sistema y **darle órdenes**. El asistente corre como un séptimo contenedor (`asistente-telegram`, 48 MB) dentro de la misma red Docker y atiende los dos canales a la vez.
 
 ```mermaid
 sequenceDiagram
-    actor U as Equipo (grupo de Telegram)
-    participant T as Telegram
+    actor U as Equipo
+    participant C as Telegram / Discord
     participant A as asistente-telegram
     participant P as Prometheus
     participant M as Alertmanager
 
-    loop Long polling (sin puertos abiertos)
-        A->>T: getUpdates
-        T-->>A: comandos nuevos
+    loop Consulta periódica (sin puertos abiertos)
+        A->>C: ¿comandos nuevos? (Telegram: long polling · Discord: API cada 3 s)
+        C-->>A: comandos
     end
-    U->>T: /estado
+    U->>C: /estado (o !estado en Discord)
     A->>P: consultas PromQL (red monitoring-net)
     P-->>A: valores actuales
-    A->>T: respuesta
-    T-->>U: resumen del sistema
-    U->>T: /silenciar cpu 30m
+    A->>C: respuesta en el mismo canal
+    C-->>U: resumen del sistema
+    U->>C: /silenciar cpu 30m
     A->>M: POST /api/v2/silences
-    A->>T: confirmación
+    A->>C: confirmación
 ```
 
 | Comando (es / en) | Qué hace |
 | :--- | :--- |
-| `/estado` · `/status` | Resumen al instante: app arriba o caída, CPU, memoria, disco, swap, servicios que responden, alertas disparadas y enlace al panel |
-| `/alertas` · `/alerts` | Alertas disparadas o pendientes y desde hace cuánto |
+| `/estado` · `/status` | Resumen al instante: app arriba o caída, servicios que responden, alertas disparadas y uso de CPU, memoria, disco y swap con barras, más el enlace al panel |
+| `/alertas` · `/alerts` | Alertas disparadas o pendientes, con su gravedad y desde hace cuánto |
 | `/silenciar cpu 30m` · `/silence cpu 30m` | Crea un silencio en Alertmanager (máximo 24 h), por ejemplo durante un mantenimiento |
 | `/idioma en` · `/language es` | Cambia el idioma de las respuestas |
 
+En Discord también se puede escribir `!` en vez de `/` (por ejemplo `!estado`), porque al escribir `/` Discord abre su propio menú de comandos.
+
 **Decisiones de seguridad**
 
-- **No abre ningún puerto.** El asistente es quien consulta a Telegram (*long polling*), así que el NSG no cambia y nada entra desde Internet.
-- **Solo responde al grupo del proyecto** (`TELEGRAM_CHAT_ID`); ignora cualquier otro chat.
+- **No abre ningún puerto.** Es el asistente quien consulta a Telegram y a Discord, así que el NSG no cambia y nada entra desde Internet.
+- **Solo responde donde debe:** al grupo de `TELEGRAM_CHAT_ID` y al canal de `DISCORD_CHANNEL_ID`. En Discord ignora a otros bots y a los webhooks (incluidas las propias alertas) y no menciona a nadie.
 - **Permisos mínimos.**
   - Solo **lee** de Prometheus y solo **crea silencios** en Alertmanager.
   - No tiene acceso a Docker, así que no puede reiniciar ni borrar nada.
+  - Cada silencio queda firmado con el canal y la persona que lo pidió.
 - **Contenedor endurecido:** sistema de archivos de solo lectura, usuario sin privilegios y sin capacidades de Linux.
-- **Sin dependencias externas.** Usa solo la biblioteca estándar de Python y se prueba en la CI con servidores falsos de Prometheus, Alertmanager y Telegram.
-
+- **Sin dependencias externas.** Usa solo la biblioteca estándar de Python. Se prueba en la CI con servidores falsos de Prometheus, Alertmanager, Telegram y Discord.

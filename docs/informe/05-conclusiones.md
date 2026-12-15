@@ -1,57 +1,72 @@
 # 5. Conclusiones
 
-Cada conclusión responde a uno de los objetivos específicos de la sección 2, con su criterio de cumplimiento y la evidencia de la sección 4 que lo respalda. Al final se plantea cómo podría crecer el sistema.
+Cada conclusión responde a uno de los objetivos específicos de la sección 2: su criterio de cumplimiento, el resultado medido y lo que se concluye. Al final se plantea cómo podría crecer el sistema.
 
-> **Estado del borrador.** Las conclusiones 5.1 a 5.5 se completan con los resultados de la Fase 3. Cada una indica qué dato la decide y dónde está su evidencia. La sección 5.6 (escalabilidad) no depende de las pruebas y está redactada.
+| Objetivo | Resultado |
+| :--- | :--- |
+| OE1: Desplegar la infraestructura | ✅ Cumplido |
+| OE2: Recolectar métricas | ✅ Cumplido |
+| OE3: Visualizar el estado | ✅ Cumplido |
+| OE4: Detectar y notificar | ✅ Cumplido |
 
 ---
 
-## 5.1 OE1 — Despliegue de la infraestructura
+## 5.1 OE1: Despliegue de la infraestructura
 
-**Criterio:** los 7 contenedores en ejecución, consumo total ≤ 848 MB y solo los puertos 22, 3000 y 8080 abiertos en el NSG.
+**Criterio:** 7 contenedores en ejecución, consumo total ≤ 848 MB y solo los puertos 22, 3000 y 8080 abiertos.
 
-**Evidencia:** Figuras 4.1 y 4.2 (VM y NSG), 4.3 y 4.6 (consumo), la tabla de consumo de 4.2 y la comprobación de puertos desde Internet (4.2).
+**Resultado: cumplido.**
+- **Contenedores:** los 7 se ejecutaron en la VM B2als v2 de Azure.
+- **Memoria:** el stack usó **164 MiB en reposo (19 % del presupuesto)** y 230 MiB después de las pruebas (27 %).
+- **Red:** desde Internet solo respondieron Grafana y la aplicación (Figura 4.2 y la tabla de puertos de 4.2).
 
-**Resultado:**
+**Conclusión:** un sistema de monitoreo completo puede operar en una VM pequeña y económica si cada servicio tiene una versión fija y un límite de memoria. Esos límites no fueron un obstáculo: sobró más del 70 % del presupuesto, así que la VM podría vigilar más servicios sin cambiar de tamaño. La superficie de red mínima se comprobó dos veces: en la configuración del NSG y en la práctica, con ningún puerto interno visible desde fuera.
 
-- **Superficie de red: cumplido.** Desde Internet solo responden Grafana (3000) y la app (8080); los cinco puertos internos no responden (4.2, "Superficie de red comprobada desde Internet").
-- **Memoria:** [PENDIENTE: memoria total medida del stack frente a 848 MB]
-
-**Conclusión:** [PENDIENTE] *Guía de redacción:* afirmar si el stack completo cupo en una VM pequeña (B2als v2, 4 GiB) dentro de su presupuesto, cuánto margen quedó y qué significa: un sistema de monitoreo completo puede operar con pocos recursos si se fijan versiones y límites de memoria. La superficie de red mínima ya está comprobada dos veces: en la configuración (Figura 4.2, solo tres reglas de entrada) y en la práctica (4.2, ningún puerto interno responde desde Internet).
-
-## 5.2 OE2 — Recolección de métricas
+## 5.2 OE2: Recolección de métricas
 
 **Criterio:** los 4 targets en `up = 1`, con un intervalo de 15 s.
 
-**Evidencia:** Figura 4.5 (targets) y `targets.txt`.
+**Resultado: cumplido.** Los cuatro targets aparecieron en **UP** y sin errores, y ningún último scrape superaba los 15 s (Figura 4.4).
 
-**Resultado:** [PENDIENTE: ¿los 4 en UP?]
+**Conclusión:** el modelo *pull* centraliza la recolección en Prometheus. Cada componente solo publica sus métricas en una dirección HTTP, y Prometheus decide cuándo leerlas. Ese modelo da gratis la métrica `up`: si un componente no responde, Prometheus lo sabe sin que nadie le avise. En eso se basa la alerta de caída de la aplicación.
 
-**Conclusión:** [PENDIENTE] *Guía de redacción:* explicar que el modelo *pull* centraliza la recolección en Prometheus: cada componente solo expone un endpoint HTTP y Prometheus decide cuándo consultarlo. La métrica `up` sale gratis de ese modelo: si un target no responde, Prometheus lo sabe sin que el target tenga que avisar. Esa es la base de la alerta de caída.
+## 5.3 OE3: Visualización
 
-## 5.3 OE3 — Visualización
+**Criterio:** dashboard cargado sin configuración manual, refresco de 10 s y paneles del estado de la VM, los contenedores y la aplicación.
 
-**Criterio:** dashboard cargado sin configuración manual, refresco de 10 s y paneles de CPU, memoria, swap, disco, red, contenedores y disponibilidad.
+**Resultado: cumplido.**
+- **Carga:** el dashboard apareció al iniciar Grafana, dentro de la carpeta "Monitoreo Cloud", sin importarlo a mano.
+- **Refresco:** cada 10 s.
+- **Contenido:** mostró en vivo cada prueba (Figuras 4.3, 4.5, 4.7 y 4.13).
+- **Idiomas:** además se creó una versión en inglés, accesible con el botón "English".
 
-**Evidencia:** Figuras 4.4, 4.6, 4.7 y 4.15.
+**Conclusión:** definir el datasource y el dashboard como archivos del repositorio hace que el panel sea reproducible: si se recrea la VM, Grafana arranca ya configurado. Dibujar los umbrales de las alertas como líneas discontinuas fue muy útil en las pruebas, porque en el mismo gráfico se ve cuándo y por qué se dispara cada alerta.
 
-**Resultado:** [PENDIENTE: ¿el dashboard apareció solo al arrancar Grafana? ¿Todos los paneles con datos?]
+## 5.4 OE4: Detección y notificación dual
 
-**Conclusión:** [PENDIENTE] *Guía de redacción:* destacar que el aprovisionamiento como código (datasource y dashboard en archivos del repositorio) hace que el panel sea reproducible: si se recrea la VM, Grafana arranca con todo configurado. Mencionar que dibujar los umbrales de alerta como líneas en los gráficos permite ver en el mismo panel por qué se disparó una alerta.
+**Criterio:** en los 3 escenarios llega la alerta a Telegram y a Discord y, al terminar la falla, el aviso de recuperación en ambos.
 
-## 5.4 OE4 — Detección y notificación dual
+**Resultado: cumplido en los 3 escenarios.**
+- **Avisos:** CPU, memoria y caída de la app generaron su alerta y su recuperación en los dos canales (Figuras 4.6, 4.8, 4.9, 4.11 y 4.12).
+- **Confiabilidad:** Alertmanager registró 6 notificaciones enviadas por canal y 0 fallidas.
+- **Tiempos:** cada alerta se disparó al cumplirse exactamente su `for`, y el aviso llegó en el mismo minuto.
 
-**Criterio:** en los 3 escenarios llega la alerta a Telegram y a Discord, y al terminar la falla llega el *resolved* en ambos.
-
-**Evidencia:** Figuras 4.8 a 4.14, tabla de tiempos y conteo de notificaciones de 4.2.
-
-**Resultado:** [PENDIENTE: ¿3 de 3 escenarios con alerta y resolved en ambos canales? Tiempo medido de detección de la caída frente al rango teórico de 25 a 55 s]
-
-**Conclusión:** [PENDIENTE] *Guía de redacción:* concluir sobre la confiabilidad del aviso (cuántas notificaciones se enviaron y si alguna falló) y sobre el tiempo de reacción. Explicar el compromiso entre rapidez y falsas alarmas: un `for` más corto avisa antes, pero también se dispara con picos momentáneos.
+**Conclusión:** el sistema avisa de forma rápida y confiable, y lo hace por dos canales independientes: si uno falla, el otro sigue funcionando. Las pruebas también mostraron el compromiso entre rapidez y falsas alarmas. Un `for` más corto avisaría antes, pero durante el estrés de memoria hubo picos breves sobre el umbral que, gracias a la espera de 30 s, no generaron avisos innecesarios.
 
 ## 5.5 Conclusión general
 
-[PENDIENTE: redactar cuando estén 5.1 a 5.4] *Guía de redacción:* en un párrafo, responder al objetivo general: si se logró un sistema de monitoreo y alerta temprana en la nube que detecta fallas y sobrecargas y avisa por dos canales a la vez. Mencionar el enfoque *Cloud-First, Local-Light* (todo corrió en Azure y los equipos locales solo accedieron por SSH y navegador) y la lección más importante de la sección 4.2.
+Se logró instalar, configurar y validar en Microsoft Azure un sistema de monitoreo y alerta temprana que:
+- detecta caídas y sobrecargas de una VM y de su aplicación web;
+- las muestra en tiempo real en Grafana;
+- avisa simultáneamente por Telegram y Discord, incluyendo cuándo se resuelve cada problema.
+
+Todo corrió en la nube, bajo el enfoque *Cloud-First, Local-Light*: los equipos de los integrantes solo accedieron por SSH y por navegador. El proyecto fue más allá del mínimo pedido:
+- un asistente que responde consultas en Telegram y Discord;
+- mensajes bilingües;
+- una alerta predictiva de disco;
+- validaciones automáticas en cada cambio del repositorio.
+
+La lección principal es que el monitoreo no se limita a instalar herramientas: hay que decidir cuánto tiempo debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos. Esas decisiones son las que hacen que una alerta sea útil y no ruido.
 
 ---
 
