@@ -1,0 +1,150 @@
+# 3. Diagramas
+
+Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `prometheus/`, `alertmanager/`, `grafana/`) y los datos de la VM visibles en las capturas de `docs/evidencias/`. La IP pública no se incluye porque cambia si la VM se desasigna; se escribe `<IP_AZURE>`.
+
+> **Validación pendiente:** el Integrante A debe confirmar estos diagramas contra la VM desplegada (Fase 3). [PENDIENTE: validación de A]
+
+---
+
+## 3.1 Arquitectura de la solución en Azure
+
+```mermaid
+flowchart TB
+    subgraph Local["Equipos locales (Local-Light): sin Docker ni VMs"]
+        A["Integrante A<br/>Dell Inspiron 15 + Antigravity<br/>Terminal SSH"]
+        B["Integrante B<br/>HP EliteBook i5 + Claude Code<br/>Navegador web"]
+    end
+
+    subgraph Azure["Microsoft Azure · Azure for Students · North Central US · rg-monitoreo-cloud"]
+        NSG["NSG vm-monitoreo-cloud-nsg<br/>Entrada permitida: 22 SSH · 3000 Grafana · 8080 App<br/>Resto: DenyAllInBound"]
+
+        subgraph VM["VM vm-monitoreo-cloud · Ubuntu Server 24.04 LTS · Standard B2als v2 (2 vCPU, 4 GiB) · Swap 2 GB"]
+            subgraph Net["Red Docker monitoring-net (bridge)"]
+                APP["app-objetivo<br/>caddy:2.8-alpine · 32 MB<br/>0.0.0.0:8080 → :80<br/>métricas :2019 (interno)"]
+                NE["node-exporter<br/>prom/node-exporter:v1.8.1 · 64 MB<br/>:9100 (interno)"]
+                CAD["cadvisor<br/>gcr.io/cadvisor/cadvisor:v0.49.1 · 128 MB<br/>127.0.0.1:8081 → :8080"]
+                PROM["prometheus<br/>prom/prometheus:v2.53.0 · 256 MB<br/>127.0.0.1:9090"]
+                AM["alertmanager<br/>prom/alertmanager:v0.27.0 · 64 MB<br/>127.0.0.1:9093"]
+                GRAF["grafana<br/>grafana/grafana:11.1.0 · 256 MB<br/>0.0.0.0:3000"]
+            end
+        end
+    end
+
+    subgraph Canales["Canales de notificación"]
+        TG["Telegram Bot"]
+        DC["Discord Webhook"]
+    end
+
+    A -->|"SSH :22 + túneles a :9090 y :9093"| NSG
+    B -->|"HTTP :3000 (Grafana) y :8080 (App)"| NSG
+    NSG --> GRAF
+    NSG --> APP
+    PROM -->|"scrape 15 s"| NE
+    PROM -->|"scrape 15 s"| CAD
+    PROM -->|"scrape 15 s"| APP
+    PROM -->|"alertas"| AM
+    GRAF -->|"consultas PromQL"| PROM
+    AM -->|"firing + resolved"| TG
+    AM -->|"firing + resolved"| DC
+```
+
+**Lectura del diagrama**
+
+- **Dos niveles de exposición.** Solo Grafana (3000) y la aplicación (8080) quedan publicados en todas las interfaces de la VM y permitidos por el NSG. Prometheus (9090), Alertmanager (9093) y cAdvisor (8081) se publican únicamente en `127.0.0.1`, y Node Exporter (9100) no se publica: el Integrante A los consulta por túnel SSH y el resto del tráfico ocurre dentro de la red Docker.
+- **Presupuesto de memoria.** La suma de los límites `mem_limit` es **800 MB** (256 + 256 + 128 + 64 + 64 + 32). El consumo real en reposo se reporta en la sección 4. [PENDIENTE: dato de A]
+- **Secretos fuera del repositorio.** El token de Telegram, el chat ID y la URL del webhook de Discord viven solo en el archivo `.env` de la VM; la configuración de Alertmanager se genera desde una plantilla con `envsubst` al desplegar.
+
+---
+
+## 3.2 Flujo Pull de métricas
+
+Prometheus no recibe métricas: las **solicita** cada 15 s a cada target por HTTP, dentro de la red `monitoring-net`, y las guarda en su base de datos de series de tiempo (TSDB). Grafana no habla con los exporters: consulta a Prometheus con PromQL.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Prometheus<br/>(TSDB)
+    participant NE as node-exporter:9100
+    participant C as cadvisor:8080
+    participant APP as app-objetivo:2019
+    participant G as Grafana
+    actor U as Usuario (navegador)
+
+    loop Cada 15 s (scrape_interval)
+        P->>NE: GET /metrics
+        NE-->>P: CPU, memoria, swap, disco, red del host
+        P->>C: GET /metrics
+        C-->>P: CPU y memoria por contenedor
+        P->>APP: GET /metrics
+        APP-->>P: métricas de Caddy
+        Note over P: Por cada target guarda up = 1 si respondió<br/>o up = 0 si falló
+    end
+
+    loop Cada 15 s (evaluation_interval)
+        Note over P: Evalúa las reglas de alert_rules.yml
+    end
+
+    loop Cada 10 s (refresco del dashboard)
+        U->>G: Abre http://IP_AZURE:3000
+        G->>P: Consultas PromQL (datasource uid prometheus)
+        P-->>G: Series de tiempo
+        G-->>U: Paneles actualizados
+    end
+```
+
+| Job (`job_name`) | Target | Qué aporta |
+| :--- | :--- | :--- |
+| `prometheus` | `prometheus:9090` | Métricas propias de Prometheus |
+| `node_exporter` | `node-exporter:9100` | Estado del sistema operativo de la VM |
+| `cadvisor` | `cadvisor:8080` | Consumo de recursos de cada contenedor |
+| `app_objetivo` | `app-objetivo:2019` | Métricas nativas de Caddy y disponibilidad de la app |
+
+---
+
+## 3.3 Pipeline dual de alertas (Telegram + Discord)
+
+Una alerta pasa por tres estados en Prometheus. Solo cuando llega a **firing** se envía a Alertmanager, que la entrega al mismo tiempo a los dos canales. Cuando la condición desaparece, Alertmanager envía el aviso **resolved** a ambos (`send_resolved: true`).
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Inactiva
+    Inactiva --> Pendiente: la expresión PromQL se cumple
+    Pendiente --> Inactiva: deja de cumplirse antes del for
+    Pendiente --> Disparada: se cumple durante todo el for (15 s o 30 s)
+    Disparada --> Resuelta: la expresión deja de cumplirse
+    Resuelta --> Inactiva
+```
+
+```mermaid
+flowchart LR
+    R["Prometheus<br/>regla en estado firing"] --> AM["Alertmanager<br/>agrupa por alertname e instance<br/>espera group_wait 10 s"]
+    AM --> RCV{"Receiver único<br/>telegram-y-discord"}
+    RCV -->|"telegram_configs<br/>send_resolved: true"| TG["Telegram<br/>mensaje al chat del grupo"]
+    RCV -->|"discord_configs<br/>send_resolved: true"| DC["Discord<br/>mensaje en el canal"]
+```
+
+### Reglas de alerta y escenarios de prueba
+
+| Alerta | Severidad | Condición (PromQL) | `for` | Escenario que la dispara |
+| :--- | :--- | :--- | :--- | :--- |
+| `AppObjetivoCaida` | critical | `up{job="app_objetivo"} == 0` | 15 s | Detener el contenedor `app-objetivo` |
+| `HostUsoAltoCPU` | warning | `100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75` | 30 s | `stress-ng --cpu 2` |
+| `HostUsoAltoMemoria` | warning | `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80` | 30 s | `stress-ng --vm 1 --vm-bytes <STRESS_VM_BYTES>` |
+
+> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB no alcanza el 80 %. El script `run-stress-test.sh` permite ajustar `STRESS_VM_BYTES`. [PENDIENTE: valor usado por A en la prueba]
+
+### Tiempo de detección esperado (teórico)
+
+Para `AppObjetivoCaida`, el tiempo entre la caída y la notificación depende de cuatro esperas configuradas:
+
+| Etapa | Espera máxima |
+| :--- | :--- |
+| Próximo scrape detecta `up = 0` | 15 s (`scrape_interval`) |
+| Próxima evaluación de reglas → *pendiente* | 15 s (`evaluation_interval`) |
+| Duración mínima en *pendiente* → *disparada* | 15 s (`for`) |
+| Agrupación en Alertmanager antes de enviar | 10 s (`group_wait`) |
+
+Esto da un rango teórico aproximado de **25 a 55 s** desde la caída hasta el mensaje en Telegram y Discord. Es una cota derivada de la configuración, no una medición: el tiempo real medido en la demo se reporta en la sección 4. [PENDIENTE: dato de A]
+
+En las alertas de CPU y memoria el tiempo depende además de cuánto tarda la carga en superar el umbral; en CPU, la expresión promedia la tasa del último minuto (`rate(...[1m])`), lo que suaviza los picos y retrasa un poco el cruce.
