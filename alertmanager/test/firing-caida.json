@@ -1,0 +1,40 @@
+{
+  "receiver": "telegram-y-discord",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "AppObjetivoCaida",
+        "severity": "critical",
+        "instance": "app-objetivo:2019"
+      },
+      "annotations": {
+        "summary_es": "La app objetivo está caída",
+        "description_es": "Prometheus no logra conectarse con la app (app-objetivo:2019) desde hace al menos 15 segundos. Los usuarios no pueden abrir la página.",
+        "summary_en": "The target app is down",
+        "description_en": "Prometheus cannot reach the app (app-objetivo:2019) for at least 15 seconds. Users cannot open the page."
+      },
+      "startsAt": "2026-12-20T19:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus:9090/graph",
+      "fingerprint": "0000000000000000"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "AppObjetivoCaida",
+    "instance": "app-objetivo:2019"
+  },
+  "commonLabels": {
+    "alertname": "AppObjetivoCaida",
+    "severity": "critical",
+    "instance": "app-objetivo:2019"
+  },
+  "commonAnnotations": {
+    "summary_es": "La app objetivo está caída",
+    "description_es": "Prometheus no logra conectarse con la app (app-objetivo:2019) desde hace al menos 15 segundos. Los usuarios no pueden abrir la página.",
+    "summary_en": "The target app is down",
+    "description_en": "Prometheus cannot reach the app (app-objetivo:2019) for at least 15 seconds. Users cannot open the page."
+  },
+  "externalURL": "http://alertmanager:9093"
+}
