@@ -1,0 +1,14 @@
+{
+	admin 0.0.0.0:2019
+	auto_https off
+	servers {
+		metrics
+	}
+}
+
+:80 {
+	root * /srv
+	encode gzip
+	respond /health "OK" 200
+	file_server
+}
