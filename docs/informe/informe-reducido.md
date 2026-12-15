@@ -40,7 +40,6 @@ Caracas, 15 de diciembre de 2026
 3. Diagramas: arquitectura, flujo de métricas y pipeline de alertas
 4. Impresiones: capturas comentadas y análisis de resultados
 5. Conclusiones: una por objetivo, conclusión general y mejoras futuras
-6. Demo funcional: validación en vivo y configuraciones clave
 
 ## 1.3 Introducción
 
@@ -176,82 +175,44 @@ Alertmanager registró **6 notificaciones enviadas por canal y 0 fallidas**. Des
 
 # 5. Conclusiones
 
-| Objetivo | Resultado |
-| :--- | :--- |
-| OE1: Desplegar la infraestructura | ✅ Cumplido |
-| OE2: Recolectar métricas | ✅ Cumplido |
-| OE3: Visualizar el estado | ✅ Cumplido |
-| OE4: Detectar y notificar | ✅ Cumplido |
+Los cuatro objetivos específicos se cumplieron y se comprobaron con mediciones tomadas en la VM. A continuación se presenta lo que se concluye de cada uno.
+
+| Objetivo | Resultado | Evidencia principal |
+| :--- | :--- | :--- |
+| OE1: Desplegar la infraestructura | Cumplido | 7 contenedores activos con 164 MiB en reposo |
+| OE2: Recolectar métricas | Cumplido | 4 targets en UP, con lecturas cada 15 s |
+| OE3: Visualizar el estado | Cumplido | Dashboard cargado automáticamente, con refresco de 10 s |
+| OE4: Detectar y notificar | Cumplido | 6 notificaciones por canal y 0 fallidas |
 
 ## 5.1 OE1: Despliegue de la infraestructura
 
-Los 7 contenedores corrieron en una VM B2als v2 (2 vCPU, 4 GiB) usando 164 MiB en reposo, el 19 % del presupuesto, y desde Internet solo respondieron Grafana y la app. Un sistema de monitoreo completo puede operar en una VM pequeña si cada servicio tiene versión fija y límite de memoria.
+El sistema completo funcionó en una VM de 2 vCPU y 4 GiB, y en reposo ocupó solo el 19 % de la memoria asignada a los contenedores. Esto demuestra que una solución de monitoreo no exige una infraestructura costosa, siempre que cada servicio tenga una versión fija y un límite de memoria definido. Además, al exponer a Internet únicamente Grafana y la aplicación, se redujo la superficie de ataque sin afectar el uso del sistema.
 
 ## 5.2 OE2: Recolección de métricas
 
-Los 4 targets estuvieron en UP y sin errores, con lecturas cada 15 s. El modelo *pull* da algo muy útil: si un servicio deja de responder, Prometheus lo nota solo (`up = 0`). En eso se basa la alerta de caída.
+Prometheus recolectó de forma continua y sin errores las métricas de la VM, los contenedores y la aplicación. El modelo *pull* resultó adecuado porque centraliza la recolección y, al mismo tiempo, permite detectar fallas: cuando un servicio deja de responder, Prometheus lo registra de inmediato (`up = 0`), sin depender de que el propio servicio informe el problema.
 
 ## 5.3 OE3: Visualización
 
-El dashboard apareció al iniciar Grafana sin configurarlo a mano, se refrescó cada 10 s y mostró en vivo cada prueba. Al estar definido como código, si se recrea la VM, el panel vuelve igual.
+El dashboard reunió en una sola pantalla el estado de la infraestructura y permitió seguir cada prueba mientras ocurría. Mostrar los umbrales sobre las gráficas facilitó entender cuándo y por qué se activaba cada alerta. Como el panel está definido en archivos del repositorio, puede recuperarse sin configuración manual si la VM se vuelve a crear.
 
 ## 5.4 OE4: Detección y notificación dual
 
-Los tres escenarios generaron su alerta y su recuperación en Telegram y en Discord, sin fallas de envío. Tener dos canales independientes hace que el aviso llegue aunque uno de ellos falle.
+Las tres fallas provocadas generaron su alerta y su aviso de recuperación en Telegram y en Discord. El uso de dos canales independientes reduce el riesgo de que un aviso se pierda. Las pruebas también mostraron la importancia del tiempo de espera (`for`): permite reaccionar con rapidez ante un problema real y descarta los picos momentáneos que solo generarían ruido.
 
 ## 5.5 Conclusión general
 
-Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además un asistente interactivo en Telegram y Discord, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio. Todo se diseñó buscando que fuera muy amigable y fácil de entender para cualquier usuario que lo utilice, con mensajes en lenguaje claro, indicadores visuales intuitivos en el dashboard y comandos simples como `/estado` o `/ayuda`.
+El proyecto cumplió su objetivo: se instaló, configuró y validó en Microsoft Azure un sistema capaz de detectar fallas y sobrecargas, mostrarlas en tiempo real y notificarlas por dos canales en el mismo minuto en que se dispara la alerta. La solución se complementó con un asistente que responde consultas desde el chat, mensajes en español e inglés y una alerta predictiva de disco. En todo el diseño se buscó que la información fuera clara y fácil de interpretar, incluso para quien no conoce los detalles técnicos.
 
-La lección principal es que monitorear no es solo instalar herramientas: hay que decidir cuánto debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos.
+El principal aprendizaje es que monitorear no consiste solo en instalar herramientas. El valor del sistema depende de las decisiones que lo acompañan: qué medir, cuánto debe durar un problema antes de avisar, qué servicios se exponen y cómo se protegen las credenciales.
 
-En el plano profesional, esta experiencia refleja directamente el trabajo real en áreas como DevOps, SRE e ingeniería *cloud*, donde la observabilidad y la respuesta temprana permiten sostener acuerdos de nivel de servicio (SLA) y tomar decisiones basadas en métricas reales. Como futuros ingenieros informáticos, nos deja el hábito de diseñar sistemas no solo funcionales, sino operables, seguros y mantenibles en producción.
+En el plano profesional, la experiencia nos acercó a prácticas habituales en áreas como DevOps, SRE e ingeniería *cloud*, donde la observabilidad sostiene la continuidad de los servicios y el cumplimiento de los acuerdos de nivel de servicio (SLA). Como futuros ingenieros informáticos, nos deja el criterio de diseñar sistemas que, además de funcionar, sean seguros, fáciles de operar y mantenibles en el tiempo.
 
 ## 5.6 Escalabilidad y mejoras futuras
 
-- **Seguridad:** limitar SSH a IPs conocidas, servir Grafana por HTTPS y guardar los secretos en Azure Key Vault.
-- **Más servidores:** descubrir las VMs automáticamente con `azure_sd_configs`. Las reglas ya funcionan por instancia.
-- **Disponibilidad:** hoy, si la VM cae, el monitoreo cae con ella. Réplicas de Prometheus y Alertmanager, más una prueba desde otra región, resolverían esa limitación.
-- **Automatización:** crear la infraestructura con Terraform o Bicep y desplegar automáticamente al fusionar cambios.
+La principal limitación actual es que el monitoreo se ejecuta en la misma VM que vigila: si esta deja de funcionar, también se interrumpen los avisos. A partir de ello, se proponen las siguientes mejoras:
 
-# 6. Demo funcional
-
-La demostración en vivo comprueba el funcionamiento completo del sistema en la VM de Azure: verificación de servicios activos, inducción controlada de fallas (estrés de CPU y caída de la aplicación), recepción simultánea de alertas y recuperación en Telegram y Discord, y consulta en tiempo real mediante el asistente ChatOps.
-
-## Configuraciones clave
-
-Todas las configuraciones están en el repositorio del proyecto. Las más importantes son:
-
-| Archivo | Qué define |
-| :--- | :--- |
-| `docker-compose.yml` | Los 7 servicios, con imagen fija, límite de memoria y puertos. |
-| `prometheus/prometheus.yml` | Recolección cada 15 s de los 4 targets. |
-| `prometheus/alert_rules.yml` | Las reglas de alerta y sus textos en español e inglés. |
-| `alertmanager/alertmanager.yml.tmpl` | Un receptor que envía a Telegram y Discord con `send_resolved: true`. |
-| `grafana/provisioning/` y `grafana/dashboards/` | El datasource y el dashboard cargados automáticamente. |
-
-**Regla de alerta de caída (`alert_rules.yml`):**
-
-```yaml
-- alert: AppObjetivoCaida
-  expr: up{job="app_objetivo"} == 0
-  for: 15s
-  labels:
-    severity: critical
-```
-
-**Receptor dual (`alertmanager.yml.tmpl`):**
-
-```yaml
-receivers:
-  - name: "telegram-y-discord"
-    telegram_configs:
-      - bot_token: "${TELEGRAM_BOT_TOKEN}"
-        chat_id: ${TELEGRAM_CHAT_ID}
-        send_resolved: true
-    discord_configs:
-      - webhook_url: "${DISCORD_WEBHOOK_URL}"
-        send_resolved: true
-```
-
-Los valores `${...}` se completan en la VM a partir del `.env`, que nunca se sube al repositorio.
+- **Disponibilidad:** incorporar réplicas de Prometheus y Alertmanager, junto con una comprobación externa desde otra región.
+- **Seguridad:** restringir el acceso SSH a direcciones conocidas, publicar Grafana por HTTPS y almacenar las credenciales en Azure Key Vault.
+- **Crecimiento:** descubrir nuevas VMs automáticamente con `azure_sd_configs`, para ampliar la cobertura sin editar la configuración a mano.
+- **Automatización:** crear la infraestructura con Terraform o Bicep y desplegar los cambios de forma automática una vez aprobados.
