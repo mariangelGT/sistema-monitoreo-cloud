@@ -26,8 +26,9 @@ Está **prohibido** el uso de la etiqueta `:latest`. Todos los servicios deben d
 | `alertmanager` | `prom/alertmanager:v0.27.0` | `64m` | `127.0.0.1:9093:9093` | **Cerrado** (Acceso vía Túnel SSH) | Enrutamiento simultáneo de alertas a **Telegram + Discord** |
 | `node-exporter` | `prom/node-exporter:v1.8.1` | `64m` | Sin bind externo (`9100` interno) | **Cerrado** (Solo red interna Docker) | Métricas de hardware/OS de la VM Azure (CPU, RAM, Swap, Disco, Red) |
 | `app-objetivo` | `caddy:2.8-alpine` | `32m` | `0.0.0.0:8080:80` (`2019` interno) | **Abierto (`TCP 8080`)** | Aplicación web objetivo de la demo con endpoint nativo `/metrics` en `:2019/metrics` |
+| `asistente-telegram` | `python:3.12.8-alpine3.21` | `48m` | Sin puertos (solo conexiones salientes) | **Cerrado** (no expone nada) | Asistente ChatOps: responde comandos en Telegram consultando Prometheus y crea silencios en Alertmanager (`asistente/README.md`) |
 
-> **Presupuesto total máximo de RAM del stack:** `800 MB` (Operación normal en reposo: ~450–550 MB). En la VM de Azure se configurará además un archivo **Swap de 2 GB** (`/swapfile`).
+> **Presupuesto total máximo de RAM del stack:** `848 MB` (800 MB del stack base + 48 MB del asistente; operación normal en reposo: ~450–550 MB). En la VM de Azure se configurará además un archivo **Swap de 2 GB** (`/swapfile`).
 
 ---
 
@@ -87,6 +88,10 @@ sistema-monitoreo-cloud/
 ├── app-objetivo/
 │   ├── Caddyfile
 │   └── index.html
+├── asistente/
+│   ├── asistente.py
+│   ├── test_asistente.py
+│   └── README.md
 ├── scripts/
 │   ├── setup-azure-vm.sh
 │   └── run-stress-test.sh
@@ -125,7 +130,7 @@ Toda documentación o borrador generado por **Claude** o **Antigravity** para el
 | Propietario | Archivos / carpetas |
 | :--- | :--- |
 | **A** | `docker-compose.yml`, `app-objetivo/*`, `scripts/setup-azure-vm.sh`, `scripts/run-stress-test.sh`, `docs/evidencias/*`, `.agents/` |
-| **B** | `prometheus/*`, `alertmanager/alertmanager.yml.tmpl`, `grafana/**`, diagramas e informe en `docs/` |
+| **B** | `prometheus/*`, `alertmanager/alertmanager.yml.tmpl`, `grafana/**`, `asistente/**`, diagramas e informe en `docs/` |
 | **Compartidos** (cambio solo vía PR con `[REV]` del otro) | `AGENTS.md`, `README.md`, `.gitignore`, `.github/*`, `CLAUDE.md`, `.claude/*` |
 
 ### 7.3 Flujo Git

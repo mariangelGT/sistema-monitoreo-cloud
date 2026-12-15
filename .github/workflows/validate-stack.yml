@@ -103,6 +103,12 @@ jobs:
             done
           fi
 
+      - name: Probar asistente de Telegram (si existe)
+        run: |
+          if [ -f asistente/test_asistente.py ]; then
+            python3 -B -m unittest discover -s asistente -v
+          fi
+
       - name: Validar dashboards Grafana JSON (si existen)
         run: |
           shopt -s nullglob

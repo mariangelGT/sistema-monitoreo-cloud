@@ -8,6 +8,7 @@ Eres **Claude Code**, el agente del **Integrante B**. El contrato completo (`AGE
 - `prometheus/prometheus.yml`, `prometheus/alert_rules.yml`
 - `alertmanager/alertmanager.yml.tmpl`
 - `grafana/provisioning/datasources/datasource.yml`, `grafana/provisioning/dashboards/dashboard.yml`, `grafana/dashboards/dashboard_proyecto.json`
+- `asistente/**` (asistente ChatOps de Telegram, solo biblioteca estándar de Python)
 - Diagramas e informe en `docs/`
 
 ## Qué NO debes editar (propiedad de A) salvo revisión de PR o petición explícita
