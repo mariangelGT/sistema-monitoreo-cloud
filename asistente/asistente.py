@@ -229,8 +229,12 @@ def http_json(url, datos=None, timeout=10):
         cuerpo = json.dumps(datos).encode("utf-8")
         cabeceras["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=cuerpo, headers=cabeceras, method="POST" if cuerpo else "GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        e.close()  # libera la conexión antes de propagar el error
+        raise
 
 
 class Prometheus:

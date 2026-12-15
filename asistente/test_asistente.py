@@ -167,7 +167,8 @@ class CicloCompleto(Base):
         self.assertEqual(len(self.falso.enviados), enviados)
 
     def test_alertas(self):
-        hace_3min = (datetime.now(timezone.utc) - timedelta(minutes=3)).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
+        # 3 min 30 s: margen para que "hace 3 min" no dependa de la velocidad del equipo
+        hace_3min = (datetime.now(timezone.utc) - timedelta(minutes=3, seconds=30)).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
         self.falso.alertas = [
             {"labels": {"alertname": "HostUsoAltoCPU", "severity": "warning"},
              "annotations": {"summary_es": "CPU alta en la VM", "summary_en": "High CPU on the VM"},
