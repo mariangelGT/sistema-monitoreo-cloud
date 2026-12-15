@@ -37,7 +37,7 @@ Swap      0.0%  ░░░░░░░░░░
 📊 Abrir el panel en Grafana →
 ```
 
-Los títulos salen en negrita, los recursos en un bloque monoespaciado (las columnas y barras quedan alineadas) y el enlace al panel como texto con hipervínculo. Si la CPU pasa del 75 % o la memoria del 80 %, la fila lo marca: `CPU 92.0%  █████████░  ⚠️ sobre 75%`. Dentro del bloque de recursos no hay emojis antes de las barras, para que las columnas no se descuadren. En Discord el formato es el mismo, convertido a Markdown.
+Los títulos salen en negrita, los recursos en un bloque monoespaciado (las columnas y barras quedan alineadas) y el enlace al panel como texto con hipervínculo. Si la CPU pasa del 75 % o la memoria del 80 %, la fila lo marca: `CPU 92.0%  █████████░  ⚠️ sobre 75%`. Dentro del bloque de recursos no hay emojis antes de las barras, para que las columnas no se descuadren. En Discord el formato es el mismo, convertido a Markdown; el enlace al panel se muestra como URL, que Discord siempre hace clicable.
 
 ## Cómo funciona
 
