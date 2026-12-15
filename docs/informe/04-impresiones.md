@@ -2,10 +2,12 @@
 
 Esta sección tiene dos partes:
 
-- **4.1 Impresiones de pantalla comentadas:** las capturas de la instalación, los dashboards y las pruebas, con lo que muestra cada una.
-- **4.2 Impresiones técnicas y análisis de resultados:** el consumo real de recursos, los tiempos medidos de las alertas y lo aprendido al construir el sistema.
+- **4.1 Impresiones de pantalla comentadas:** capturas de la instalación, del dashboard y de las pruebas, con lo que muestra cada una.
+- **4.2 Impresiones técnicas y análisis de resultados:** el consumo real de recursos, los tiempos de las alertas y lo aprendido al construir el sistema.
 
-> **Estado del borrador.** Las capturas y los datos de las pruebas se obtienen en la Fase 3 siguiendo `guia-mediciones-fase3.md`. Mientras tanto, cada figura pendiente indica **qué debe verse** en ella; ese texto se reemplaza por el comentario real cuando exista la captura. No se escriben resultados que no se hayan medido.
+Las pruebas se hicieron el 14 de diciembre de 2026 en la VM de Azure, siguiendo la guía de mediciones del proyecto.
+
+> **Sobre las horas.** Telegram, Discord y los ejes de Grafana muestran la hora del equipo desde el que se tomaron las capturas, configurado en UTC−5. Las tablas de 4.2 usan la **hora de Caracas (UTC−4)**, la misma de los registros de la VM. Por eso la alerta de CPU aparece a las 9:34 p. m. en la Figura 4.6 y a las 22:34 en la tabla de tiempos: es el mismo evento. En todas las figuras se reemplazó la IP pública de la VM por `<IP_AZURE>`.
 
 ---
 
@@ -15,94 +17,108 @@ Esta sección tiene dos partes:
 
 ![Figura 4.1 — Resumen de la VM en Azure](figuras/4-1-azure-vm-resumen.png)
 
-**Figura 4.1 — Máquina virtual `vm-monitoreo-cloud` en el portal de Azure.** La VM está en estado *Running* dentro del grupo de recursos `rg-monitoreo-cloud`, en la suscripción *Azure for Students*, región *North Central US*. Usa Ubuntu 24.04 sobre el tamaño **Standard B2als v2 (2 vCPU, 4 GiB de memoria)**, una serie *burstable* de bajo costo, adecuada para una carga que pasa la mayor parte del tiempo en reposo. En la captura se taparon la IP pública, el ID de la suscripción y la cuenta: la IP cambia si la VM se desasigna, y ninguno de esos datos debe publicarse junto a un puerto SSH abierto.
+**Figura 4.1 — Máquina virtual `vm-monitoreo-cloud` en el portal de Azure.**
+- **Ubicación:** suscripción *Azure for Students*, grupo de recursos `rg-monitoreo-cloud`, región *North Central US*. La VM está en estado *Running*.
+- **Configuración:** Ubuntu 24.04 en el tamaño **Standard B2als v2 (2 vCPU, 4 GiB)**, una serie económica pensada para cargas que pasan la mayor parte del tiempo en reposo.
+- **Datos tapados:** la IP pública, el ID de la suscripción y la cuenta.
 
 ![Figura 4.2 — Reglas de entrada del NSG](figuras/4-2-azure-nsg.png)
 
-**Figura 4.2 — Reglas de entrada del grupo de seguridad de red `vm-monitoreo-cloud-nsg`.** Solo hay tres reglas propias que permiten tráfico: **22** (SSH, prioridad 300), **3000** (Grafana, prioridad 310) y **8080** (aplicación objetivo, prioridad 320). Todo lo demás lo bloquea la regla por defecto `DenyAllInBound`, así que Prometheus (9090), Alertmanager (9093), cAdvisor (8081) y Node Exporter (9100) no son accesibles desde Internet. Azure marca la regla SSH con una advertencia porque admite cualquier origen (*Any*); restringirla a la IP del administrador es una mejora directa (ver 5.6).
+**Figura 4.2 — Reglas de entrada del grupo de seguridad de red.**
+- **Permitidos:** solo tres puertos, **22** (SSH), **3000** (Grafana) y **8080** (aplicación).
+- **Bloqueado:** todo lo demás, por la regla por defecto `DenyAllInBound`.
+- **Advertencia de Azure:** marca la regla SSH porque acepta cualquier origen. Se retoma como mejora en 5.6.
 
-### Línea base (reposo)
+### Línea base: el sistema en reposo
 
-![Figura 4.3 — Consumo por contenedor en reposo](../evidencias/02-baseline-docker-stats.png)
+![Figura 4.3 — Dashboard de Grafana en reposo](figuras/4-3-grafana-reposo.png)
 
-**Figura 4.3 — Salida de `docker stats` con el stack en reposo.** [PENDIENTE: captura de A]
-*Qué debe verse:* los 7 contenedores en ejecución, con su uso de CPU y de memoria frente a su límite (`mem_limit`). Comentar cuánto usa cada uno respecto a su límite y la suma total frente al presupuesto de 800 MB.
+**Figura 4.3 — Dashboard "Monitoreo Cloud — VM Azure" con el sistema estable.**
+- **Indicadores superiores:** app **ARRIBA**, **0** alertas, CPU al 1,2 %, memoria al 22 %, swap al 0 % y disco al 21,6 %. Todos en verde.
+- **Gráficos:** las líneas discontinuas marcan los umbrales de las alertas (75 % para la CPU y 80 % para la memoria). A la derecha del gráfico de CPU se ve el pico de una prueba de estrés ya terminada y cómo la VM vuelve sola al reposo.
+- **Configuración:** el dashboard se cargó automáticamente al iniciar Grafana y se refresca cada 10 s.
 
-![Figura 4.4 — Dashboard de Grafana en reposo](../evidencias/03-grafana-baseline.png)
+![Figura 4.4 — Targets de Prometheus](figuras/4-4-prometheus-targets.png)
 
-**Figura 4.4 — Dashboard "Monitoreo Cloud — VM Azure" con el sistema en reposo.** [PENDIENTE: captura de B]
-*Qué debe verse:* la app en **ARRIBA**, **0** alertas disparadas, CPU y memoria por debajo de sus umbrales (líneas discontinuas del 75 % y 80 %) y curvas estables.
+**Figura 4.4 — Página *Targets* de Prometheus, consultada por túnel SSH.**
+- Los cuatro jobs (`app_objetivo`, `cadvisor`, `node_exporter` y `prometheus`) están en **UP** y sin errores.
+- Ningún "último scrape" pasa de 15 s, lo que confirma el intervalo de recolección configurado.
 
-![Figura 4.5 — Targets de Prometheus](../evidencias/12-prometheus-targets-up.png)
+### Escenario 1: estrés de CPU
 
-**Figura 4.5 — Página *Targets* de Prometheus (por túnel SSH).** [PENDIENTE: captura de A]
-*Qué debe verse:* los 4 jobs (`prometheus`, `node_exporter`, `cadvisor`, `app_objetivo`) en estado **UP**, con la hora del último scrape y su duración.
+![Figura 4.5 — CPU durante el estrés](figuras/4-5-grafana-cpu-estres.png)
 
-![Figura 4.6 — Consumo por contenedor en Grafana](../evidencias/13-grafana-contenedores.png)
+**Figura 4.5 — Grafana durante `stress-ng --cpu 2`.**
+- La CPU llega al **100 %** y cruza la línea del 75 %.
+- El indicador de alertas pasa a **1** (en rojo).
+- La notificación de Telegram aparece en la esquina inferior derecha.
+- La memoria no cambia: la prueba solo carga el procesador.
 
-**Figura 4.6 — Paneles "CPU por contenedor" y "Memoria por contenedor".** [PENDIENTE: captura de B]
-*Qué debe verse:* una línea por contenedor, cada uno con su color. Comentar cuál consume más y si alguno se acerca a su límite.
+![Figura 4.6 — Alerta de CPU en Telegram y Discord](figuras/4-6-alerta-cpu-telegram-discord.png)
 
-### Escenario 2A — Estrés de CPU
+**Figura 4.6 — Alerta `HostUsoAltoCPU` en Telegram (izquierda) y Discord (derecha).**
+- **Llegada:** el mismo aviso llega a los dos canales en el mismo minuto.
+- **Contenido:**
+  - la severidad (🟠 ADVERTENCIA);
+  - qué pasa en lenguaje sencillo: la CPU al 100 % durante más de 30 s;
+  - el enlace al panel.
 
-![Figura 4.7 — CPU durante el estrés](../evidencias/04-grafana-cpu-stress.png)
+### Escenario 2: estrés de memoria
 
-**Figura 4.7 — Panel "Uso de CPU de la VM" durante `stress-ng --cpu 2`.** [PENDIENTE: captura de B]
-*Qué debe verse:* la curva sube y cruza la línea discontinua del 75 %, se mantiene arriba y baja al terminar la carga. La subida no es instantánea porque la consulta promedia el último minuto.
+![Figura 4.7 — Memoria durante el estrés](figuras/4-7-grafana-memoria-estres.png)
 
-![Figura 4.8 — Alerta de CPU en Telegram](../evidencias/05-alerta-cpu-telegram.png)
+**Figura 4.7 — Grafana durante el estrés de memoria.**
+- La memoria sube al **88,9 %**, por encima de la línea del 80 %.
+- La VM empieza a usar swap (11,3 %): Linux mueve páginas al disco para seguir funcionando.
+- La CPU también sube, al 81,3 %, porque `stress-ng` escribe en la memoria que reserva.
 
-**Figura 4.8 — Notificación `HostUsoAltoCPU` en el grupo de Telegram.** [PENDIENTE: captura de B]
-*Qué debe verse:* el mensaje de alerta (*firing*) con su severidad *warning* y la descripción con el porcentaje de CPU.
+![Figura 4.8 — Alerta de memoria en Telegram y Discord](figuras/4-8-alerta-memoria-telegram-discord.png)
 
-![Figura 4.9 — Alerta de CPU en Discord](../evidencias/06-alerta-cpu-discord.png)
+**Figura 4.8 — Alerta `HostUsoAltoMemoria` en ambos canales.** El mensaje indica que la VM usa el **90,7 %** de su memoria. Esto confirma que reservar el 85 % de la memoria disponible basta para superar el umbral en esta VM.
 
-**Figura 4.9 — La misma notificación en el canal `#alertas-monitoreo` de Discord.** [PENDIENTE: captura de B]
-*Qué debe verse:* el mensaje enviado por el webhook "Alertmanager Cloud" a la misma hora que el de Telegram.
+![Figura 4.9 — Mensajes de recuperación](figuras/4-9-resueltas-cpu-memoria.png)
 
-### Escenario 2B — Estrés de memoria
+**Figura 4.9 — Avisos de recuperación (✅ RESUELTA) de la CPU (arriba) y la memoria (abajo), en Telegram y Discord.**
+- Llegan unos segundos después de terminar cada prueba.
+- Confirman que `send_resolved: true` funciona en los dos canales: el equipo sabe no solo cuándo empieza un problema, sino también cuándo termina.
 
-![Figura 4.10 — Alerta de memoria](../evidencias/07-alerta-ram.png)
+### Escenario 3: caída de la aplicación
 
-**Figura 4.10 — Memoria por encima del 80 % y su notificación.** [PENDIENTE: captura de B]
-*Qué debe verse:* el panel "Uso de memoria de la VM" sobre la línea del 80 % y la notificación `HostUsoAltoMemoria` en ambos canales.
+![Figura 4.10 — Alerta de caída en Prometheus y Alertmanager](figuras/4-10-prometheus-alertmanager-caida.png)
 
-![Figura 4.11 — Mensajes de recuperación](../evidencias/08-alerta-resolved.png)
+**Figura 4.10 — `AppObjetivoCaida` disparada, vista en Prometheus (arriba) y en Alertmanager (abajo).**
+- **Prometheus:** la regla está en **FIRING**; las otras tres siguen inactivas.
+- **Alertmanager:** recibió la alerta, con severidad `critical`, y la asignó al receptor `telegram-y-discord`, el que envía a los dos canales a la vez.
 
-**Figura 4.11 — Mensajes *resolved* de CPU y memoria.** [PENDIENTE: captura de B]
-*Qué debe verse:* el aviso de recuperación de cada alerta en Telegram y en Discord, que confirma que `send_resolved: true` funciona en los dos canales.
+![Figura 4.11 — Alerta de caída en ambos canales](figuras/4-11-alerta-caida-telegram-discord.png)
 
-### Escenario 3 — Caída de la aplicación
+**Figura 4.11 — Alerta crítica (🔴) de caída en Telegram y Discord.** El mensaje explica que Prometheus no puede conectarse con la app desde hace al menos 15 s y que los usuarios no pueden abrir la página.
 
-![Figura 4.12 — Alerta disparada en Prometheus](../evidencias/09-prometheus-alerts-firing.png)
+![Figura 4.12 — Recuperación de la app](figuras/4-12-caida-resuelta-telegram-discord.png)
 
-**Figura 4.12 — Página *Alerts* de Prometheus con `AppObjetivoCaida` en FIRING.** [PENDIENTE: captura de A]
-*Qué debe verse:* la regla en estado **FIRING**, severidad *critical*, con la hora desde la que está activa.
+**Figura 4.12 — Aviso de recuperación tras `docker compose start app-objetivo`.** En los dos canales, el mensaje de recuperación llega justo debajo de la alerta original, un minuto después.
 
-![Figura 4.13 — Alerta de caída en ambos canales](../evidencias/10-alerta-caida-dual.png)
+![Figura 4.13 — Disponibilidad de la app](figuras/4-13-grafana-disponibilidad.png)
 
-**Figura 4.13 — Notificación `AppObjetivoCaida` en Telegram y Discord.** [PENDIENTE: captura de B]
-*Qué debe verse:* el mensaje *critical* en los dos canales.
+**Figura 4.13 — Panel "Disponibilidad de la app objetivo".**
+- La franja es verde mientras la app responde. Cada tramo rojo es un periodo en que Prometheus no pudo leerla.
+- Al terminar las pruebas, todo vuelve a verde y la memoria baja al 17,6 %.
 
-![Figura 4.14 — Recuperación de la app](../evidencias/11-alerta-caida-resolved.png)
+![Figura 4.14 — Alertas inactivas al terminar](figuras/4-14-prometheus-alertas-inactivas.png)
 
-**Figura 4.14 — Mensaje *resolved* tras reiniciar la app.** [PENDIENTE: captura de B]
-*Qué debe verse:* el aviso de recuperación en ambos canales después de `docker compose start app-objetivo`.
+**Figura 4.14 — Estado final en Prometheus.** Las cuatro reglas están inactivas y no hay alertas pendientes ni disparadas: el sistema volvió por sí solo a su estado normal.
 
-![Figura 4.15 — Disponibilidad de la app](../evidencias/14-grafana-disponibilidad.png)
+### Extensión: asistente en Telegram y Discord
 
-**Figura 4.15 — Panel "Disponibilidad de la app objetivo".** [PENDIENTE: captura de B]
-*Qué debe verse:* una franja verde (ARRIBA) con un tramo rojo (CAÍDA) del largo de la prueba, y de nuevo verde al recuperarse.
+![Figura 4.15 — Asistente en Telegram](figuras/4-15-asistente-telegram.png)
 
-### Extensión — Asistente en Telegram
+**Figura 4.15 — El asistente responde `/estado` en Telegram.**
+- **Contenido:** el estado de la app, los 4 servicios que responden, las alertas disparadas y el uso de CPU, memoria, disco y swap con barras, más el enlace al panel.
+- **Funcionamiento:** usa las mismas consultas del dashboard, así que los números coinciden con los de Grafana.
 
-![Figura 4.16 — Asistente respondiendo en Telegram](../evidencias/15-asistente-telegram.png)
+![Figura 4.16 — Asistente en Discord](figuras/4-16-asistente-discord.png)
 
-**Figura 4.16 — El asistente responde `/estado`, `/alertas` y `/silenciar` en el grupo de Telegram.** [PENDIENTE: captura de B]
-*Qué debe verse:*
-- la respuesta a `/estado`, con la app 🟢 arriba, los porcentajes de CPU, memoria, disco y swap, "4/4 respondiendo" y el enlace al panel;
-- la confirmación de `/silenciar cpu 30m`;
-- de ser posible, la misma respuesta en inglés tras `/idioma en`.
+**Figura 4.16 — El mismo asistente responde `!estado` en el canal de Discord.** Es el mismo contenedor y la misma lógica: solo cambia el canal y el formato del texto.
 
 ---
 
@@ -110,87 +126,86 @@ Esta sección tiene dos partes:
 
 ### Superficie de red comprobada desde Internet
 
-El 14 de diciembre de 2026, a las 22:20 (hora de Caracas), con el stack completo en ejecución, se intentó abrir cada puerto de la VM desde una red externa, como lo haría cualquier persona en Internet. Se usó `curl` desde el equipo del Integrante B, con un tiempo de espera de 5 a 8 segundos por puerto.
+Con el stack en ejecución, se intentó abrir cada puerto de la VM desde una red externa, como lo haría cualquier persona en Internet. Se usó `curl` desde el equipo del Integrante B (14/12/2026, 22:20).
 
 | Puerto | Servicio | Debe estar | Resultado |
 | :--- | :--- | :--- | :--- |
-| 3000 | Grafana | Abierto | ✅ Responde: `/api/health` devuelve 200 en 0,20 s (Grafana 11.1.0, base de datos `ok`) |
-| 8080 | App objetivo | Abierto | ✅ Responde: la página y `/health` devuelven 200 en 0,19–0,23 s |
+| 3000 | Grafana | Abierto | ✅ Responde en 0,20 s (Grafana 11.1.0, base de datos `ok`) |
+| 8080 | App objetivo | Abierto | ✅ Responde en 0,19–0,23 s (página y `/health`) |
 | 9090 | Prometheus | Cerrado | ✅ Sin respuesta |
 | 9093 | Alertmanager | Cerrado | ✅ Sin respuesta |
 | 8081 | cAdvisor | Cerrado | ✅ Sin respuesta |
 | 9100 | Node Exporter | Cerrado | ✅ Sin respuesta |
 | 2019 | Métricas de Caddy | Cerrado | ✅ Sin respuesta |
 
-El puerto 22 (SSH) no se incluyó en esta prueba. Está abierto a propósito y es por donde el Integrante A administra la VM.
+El puerto 22 (SSH) no se probó: está abierto a propósito para administrar la VM.
 
-**Análisis:** desde Internet solo se alcanzan los dos servicios que deben verse: el panel y la aplicación. Los servicios internos están protegidos de dos formas, así que un error en una capa no los expone:
-
-- **Prometheus, Alertmanager y cAdvisor** están atados a `127.0.0.1` en la VM (capa 1) y además el NSG bloquea sus puertos (capa 2).
-- **Node Exporter y las métricas de Caddy** ni siquiera se publican: solo existen dentro de la red Docker.
+**Análisis:** desde Internet solo se alcanzan el panel y la aplicación. Los servicios internos tienen dos capas de protección:
+- **Prometheus, Alertmanager y cAdvisor:** solo escuchan en `127.0.0.1` dentro de la VM y, además, el NSG bloquea sus puertos.
+- **Node Exporter y las métricas de Caddy:** ni siquiera se publican; solo existen dentro de la red Docker.
 
 ### Consumo de recursos
 
-**Memoria por contenedor en reposo frente a su límite**
+**Memoria por contenedor frente a su límite** (`docker stats`)
 
-| Contenedor | Límite (`mem_limit`) | Uso en reposo | % del límite |
-| :--- | ---: | ---: | ---: |
-| prometheus | 256 MB | [PENDIENTE] | [PENDIENTE] |
-| grafana | 256 MB | [PENDIENTE] | [PENDIENTE] |
-| cadvisor | 128 MB | [PENDIENTE] | [PENDIENTE] |
-| alertmanager | 64 MB | [PENDIENTE] | [PENDIENTE] |
-| node-exporter | 64 MB | [PENDIENTE] | [PENDIENTE] |
-| app-objetivo | 32 MB | [PENDIENTE] | [PENDIENTE] |
-| asistente-telegram | 48 MB | [PENDIENTE] | [PENDIENTE] |
-| **Total del stack** | **848 MB** | [PENDIENTE] | [PENDIENTE] |
-
-Fuente: `baseline-docker-stats.txt` y `baseline-stack-mb.txt`.
+| Contenedor | Límite | En reposo | % del límite | Tras las pruebas | % del límite |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| grafana | 256 MiB | 55,3 MiB | 21,6 % | 77,6 MiB | 30,3 % |
+| prometheus | 256 MiB | 35,8 MiB | 14,0 % | 48,1 MiB | 18,8 % |
+| cadvisor | 128 MiB | 23,0 MiB | 18,0 % | 31,4 MiB | 24,6 % |
+| alertmanager | 64 MiB | 15,2 MiB | 23,7 % | 20,9 MiB | 32,6 % |
+| asistente-telegram | 48 MiB | 13,9 MiB | 29,0 % | 18,2 MiB | 38,0 % |
+| app-objetivo | 32 MiB | 12,8 MiB | 39,9 % | 18,6 MiB | 58,0 % |
+| node-exporter | 64 MiB | 8,0 MiB | 12,5 % | 15,2 MiB | 23,7 % |
+| **Total del stack** | **848 MiB** | **164,0 MiB** | **19,3 %** | **230,0 MiB** | **27,1 %** |
 
 **Estado de la VM**
 
-| Dato | En reposo | Pico durante las pruebas |
+| Dato | En reposo | Durante las pruebas |
 | :--- | :--- | :--- |
-| Memoria del stack (MB) | [PENDIENTE] | [PENDIENTE] |
-| RAM usada por la VM | [PENDIENTE] | — |
-| Swap usada | [PENDIENTE] | [PENDIENTE] |
-| Disco raíz usado | [PENDIENTE] | — |
+| Memoria usada por toda la VM | 863 MiB de 3.906 MiB (22 %) | Pico de 88,9–90,7 % con el estrés de memoria |
+| Swap usada | 0 de 2 GiB | 11–12 % durante y después del estrés de memoria |
+| Disco raíz | 6,1 GB de 29 GB (22 %) | Sin cambios |
+| Carga promedio (1 min) | 0,28 | — |
 
-**Análisis a redactar con los datos:**
-- ¿El stack completo cabe en el presupuesto de 848 MB? ¿Cuánto margen queda?
-- ¿Qué contenedor consume más y por qué? (Se espera que Prometheus y Grafana sean los mayores: uno guarda las series de tiempo y el otro sirve la interfaz web.)
-- ¿Qué proporción de los 4 GiB de la VM ocupa el monitoreo? ¿Se usó swap?
+**Análisis**
+- **El stack cabe con mucho margen.** En reposo usa 164 MiB, menos de una quinta parte de su presupuesto de 848 MiB. Después de las tres pruebas sube a 230 MiB (27 %). Ningún contenedor se acercó a su límite, así que Docker no tuvo que detener ninguno.
+- **Grafana y Prometheus son los que más consumen,** como se esperaba: uno sirve la interfaz web y el otro guarda las series de tiempo. Tras las pruebas crecen porque Grafana atendió más consultas y Prometheus acumuló más datos.
+- **La app objetivo es la más ajustada en proporción** (58 % de su límite tras las pruebas), aunque en valor absoluto es pequeña. Si la app recibiera tráfico real, sería el primer límite a revisar.
+- **El monitoreo es una fracción pequeña de la VM.** De los 863 MiB que usa la VM en reposo, el stack ocupa 164; el resto es el sistema operativo, Docker y los agentes de Azure. Quedan más de 3 GiB libres.
+- **El swap cumplió su función.** Con el estrés de memoria la VM llegó al 90 % y empezó a usar swap, y los siete contenedores siguieron en ejecución dentro de sus límites.
 
 ### Tiempos de detección y notificación
 
-Valores tomados de `linea-de-tiempo.log` y de la hora de los mensajes (Telegram y Discord muestran horas y minutos).
+Tomados de la línea de tiempo registrada en la VM (una lectura cada ~15 s), del registro de Alertmanager y de la hora de los mensajes. Todas las horas son de Caracas.
 
-| Escenario | Inicio de la falla | Firing | Mensaje Telegram | Mensaje Discord | Tiempo hasta el aviso | Resolved |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CPU (`HostUsoAltoCPU`) | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] |
-| RAM (`HostUsoAltoMemoria`) | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] |
-| Caída (`AppObjetivoCaida`) | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] | [PENDIENTE] |
+| Escenario | Cruza el umbral (*pending*) | Se dispara (*firing*) | Aviso en Telegram y Discord | Aviso de recuperación |
+| :--- | :--- | :--- | :--- | :--- |
+| CPU > 75 % | 22:33:47 | 22:34:17 | 22:34 | 22:35 |
+| Memoria > 80 % | 22:37:00 *(se reinició)* y 22:37:31 | 22:38:01 | 22:38 | 22:39 |
+| Caída de la app | ~23:23:05 *(15 s antes del disparo)* | 23:23:20 | 23:23 | 23:24 |
 
-| Dato | Telegram | Discord |
-| :--- | :--- | :--- |
-| Notificaciones enviadas | [PENDIENTE] | [PENDIENTE] |
-| Notificaciones fallidas | [PENDIENTE] | [PENDIENTE] |
+| Notificaciones (registro de Alertmanager) | Telegram | Discord |
+| :--- | ---: | ---: |
+| Enviadas | 6 | 6 |
+| Fallidas | 0 | 0 |
 
-**Análisis a redactar con los datos:**
-- Comparar el tiempo medido de `AppObjetivoCaida` con el rango teórico de **25 a 55 s** de la sección 3.3.
-- Explicar por qué la alerta de CPU tarda más que la de memoria: la expresión de CPU promedia un minuto (`rate(...[1m])`), mientras que la de memoria lee un valor instantáneo.
-- Confirmar que los avisos llegaron a los dos canales prácticamente al mismo tiempo y que ninguno falló.
+**Análisis**
+- **Las alertas respetan exactamente su `for`.** La CPU y la memoria pasaron de *pending* a *firing* en 30 s, y la caída en 15 s, tal como dicen las reglas.
+- **El aviso llega casi de inmediato.** En los tres casos, el mensaje llegó en el mismo minuto en que se disparó la alerta, lo que coincide con la espera de agrupación de Alertmanager (`group_wait` de 10 s).
+- **El `for` evita falsas alarmas.** Durante el estrés de memoria, el uso osciló alrededor del 80 %. La alerta entró en *pending* a las 22:37:00, bajó del umbral a los 16 s y su cuenta se reinició; solo se disparó cuando el uso se mantuvo alto 30 s seguidos. Lo mismo pasó con la CPU durante esa prueba: entró en *pending* a las 22:38:17, pero bajó antes de 30 s y no generó aviso.
+- **Los dos canales son igual de confiables.** Se enviaron 6 notificaciones a cada uno: alerta y recuperación de los tres escenarios. Ninguna falló.
+- **Límite de la medición:** los mensajes de chat solo muestran horas y minutos, y la hora exacta en que se detuvo la app no quedó registrada. Por eso no se puede dar el tiempo total desde la falla hasta el mensaje con precisión de segundos. El rango teórico calculado en 3.3 (25 a 55 s para la caída) es coherente con lo observado: disparo a los 15 s de detectar la falla y aviso dentro del mismo minuto.
 
 ### Lecciones técnicas del proceso
 
-Hallazgos reales que surgieron al construir y revisar el sistema, antes de las pruebas:
+1. **Alertmanager no lee variables de entorno.** Su configuración no admite `${VARIABLE}` y su imagen no trae `envsubst`. Para no escribir secretos en el repositorio, la configuración se guarda como plantilla y se genera en la VM al desplegar. El archivo generado está excluido de Git.
+2. **El tipo de dato importa en YAML.** Telegram exige que `chat_id` sea un número. Si la plantilla lo pone entre comillas, Alertmanager lo lee como texto y no arranca. Por eso va sin comillas.
+3. **La duración de una prueba tiene que superar el tiempo de detección.** Con los valores iniciales del script de pruebas, las alertas casi no llegaban a dispararse:
+   - una caída de 25 s era más corta que el peor caso de detección;
+   - reservar 400 MB no alcanzaba el 80 % en una VM de 4 GiB.
 
-1. **Alertmanager no lee variables de entorno.** Su archivo de configuración no admite `${VARIABLE}`, y su imagen no trae `envsubst`. Para no escribir secretos en el repositorio, la configuración se mantiene como plantilla (`alertmanager.yml.tmpl`) y se genera en la VM con `envsubst` justo antes de levantar el stack. El archivo generado está excluido de Git.
-2. **El tipo de dato importa en YAML.** Telegram exige que `chat_id` sea un número entero. Si la plantilla lo escribe entre comillas, Alertmanager lo lee como texto y no arranca (`cannot unmarshal !!str into int64`). Por eso va sin comillas.
-3. **Los tiempos de prueba tienen que superar el tiempo de detección.** Al revisar el script de pruebas se vio que, con los valores iniciales, las alertas casi nunca llegaban a dispararse:
-   - Una caída de 25 s es más corta que el peor caso de detección (~45 s).
-   - Una carga de CPU de 75 s apenas alcanza, porque la alerta promedia un minuto y además exige 30 s sostenidos.
-   - Reservar 400 MB no llega al 80 % en una VM de 4 GiB.
-
-   La lección es que la configuración de detección (intervalos, ventanas y `for`) define cuánto debe durar una falla para ser visible.
-4. **El aislamiento de contenedores cambia lo que se mide.** Node Exporter corre dentro de la red Docker, así que el panel de tráfico de red muestra la interfaz del contenedor y no la de toda la VM. Medir la VM completa exigiría publicar el puerto 9100 en el host, lo que contradice la política de puertos del proyecto. Se dejó así como limitación conocida.
-5. **Los secretos se filtran por los canales más informales.** El repositorio está protegido contra secretos (reglas de `.gitignore`, validación en CI y bloqueo de `.env` para los agentes de IA), pero el token del bot y el webhook circularon en capturas por mensajería, por lo que se recomendó rotarlos antes del despliegue. [PENDIENTE: confirmar que A los rotó] La protección tiene que cubrir también la forma en que el equipo se comunica, no solo el código.
+   Se ajustaron a 60 s de caída, 120 s de carga y el 85 % de la memoria disponible. Con esos valores, las tres alertas se dispararon y se resolvieron (4.1).
+4. **El aislamiento de contenedores cambia lo que se mide.** Node Exporter corre dentro de la red Docker, así que el panel de red muestra la interfaz del contenedor y no la de la VM completa. Medir la VM entera exigiría publicar el puerto 9100, lo que va contra la política de puertos. Se dejó como limitación conocida.
+5. **Los secretos también se filtran fuera del código.** El repositorio está protegido (`.gitignore`, revisión en la CI y bloqueo de `.env` para los agentes de IA), pero el token del bot y el webhook de Discord llegaron a circular en capturas por mensajería. El canal de Discord se migró a un servidor nuevo, con su propio webhook y bot. La protección tiene que cubrir también cómo se comunica el equipo, no solo el código.
+6. **Las horas deben tener una referencia común.** La VM registraba hora de Caracas y el equipo que tomó las capturas estaba en UTC−5. Sin aclararlo, parecería que las alertas llegaron una hora tarde. En un equipo real conviene usar UTC o una sola zona horaria en todos los registros.

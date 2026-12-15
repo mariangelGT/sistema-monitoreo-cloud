@@ -69,15 +69,16 @@ def generar():
     if existe("asistente/asistente.py"):
         lineas = len(leer("asistente/asistente.py").splitlines())
         asistente = f"""
-## 6.A.5 Asistente de Telegram
+## 6.A.5 Asistente de Telegram y Discord
 
 El código (`asistente/asistente.py`, {lineas} líneas, solo biblioteca estándar de Python) no se reproduce completo por su extensión. Sus piezas clave:
 
 - **Consultas:** usa las mismas expresiones PromQL del dashboard y de las reglas de alerta, así que el asistente y el panel muestran el mismo número.
 - **Silencios:** `POST /api/v2/silences` en Alertmanager, con un único `matcher` por `alertname`, un máximo de 24 horas y el nombre de quien lo pidió en `createdBy`.
 - **Seguridad:** ignora cualquier chat distinto de `TELEGRAM_CHAT_ID`, escapa el texto del usuario antes de responder y nunca escribe el token en los registros.
-- **Configuración** (variables de entorno del servicio `asistente-telegram` en `docker-compose.yml`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALERT_LANG`, `GRAFANA_URL`, `PROMETHEUS_URL` y `ALERTMANAGER_URL`.
-- **Pruebas:** `asistente/test_asistente.py` levanta servidores falsos de Prometheus, Alertmanager y Telegram y recorre cada comando de principio a fin; la CI las ejecuta en cada PR.
+- **Configuración** (variables de entorno del servicio `asistente-telegram` en `docker-compose.yml`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALERT_LANG`, `GRAFANA_URL`, `PROMETHEUS_URL`, `ALERTMANAGER_URL` y, para Discord (opcionales), `DISCORD_BOT_TOKEN` y `DISCORD_CHANNEL_ID`.
+- **Discord:** lee el canal de `DISCORD_CHANNEL_ID` cada 3 s por la API REST (sin puertos abiertos), acepta `/` o `!`, ignora bots y webhooks y no menciona a nadie. Al arrancar se identifica una sola vez en el gateway de Discord, como exige su API.
+- **Pruebas:** `asistente/test_asistente.py` levanta servidores falsos de Prometheus, Alertmanager, Telegram y Discord (y un gateway WebSocket falso) y recorre cada comando de principio a fin; la CI las ejecuta en cada PR.
 """
 
     return f"""# 6. Demo funcional — Anexo de configuraciones clave
