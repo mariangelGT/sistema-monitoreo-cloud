@@ -1,0 +1,66 @@
+{{/*
+=============================================================================
+Plantillas de notificación — Alertmanager v0.27.0 (Telegram + Discord)
+Idiomas: español (es) e inglés (en). Se elige con ALERT_LANG en el .env de la VM;
+alertmanager.yml.tmpl llama a "telegram.<idioma>", "discord.<idioma>", etc.
+Sin ALERT_LANG (valor vacío) se usa español: ver los alias "<nombre>." al final.
+
+Textos de cada alerta: anotaciones summary_es / description_es / summary_en /
+description_en de prometheus/alert_rules.yml.
+Montaje esperado: ./alertmanager/templates -> /etc/alertmanager/templates
+=============================================================================
+*/}}
+
+{{/* ---------- Utilidades ---------- */}}
+{{ define "icono" }}{{ if eq . "critical" }}🔴{{ else }}🟠{{ end }}{{ end }}
+{{ define "severidad.es" }}{{ if eq . "critical" }}CRÍTICA{{ else if eq . "warning" }}ADVERTENCIA{{ else }}{{ . }}{{ end }}{{ end }}
+{{ define "severidad.en" }}{{ if eq . "critical" }}CRITICAL{{ else if eq . "warning" }}WARNING{{ else }}{{ . }}{{ end }}{{ end }}
+
+{{/* Enlace al dashboard. Recibe la URL de Grafana como texto; si está vacía no escribe nada. */}}
+{{ define "enlace.es" }}{{ if . }}
+📊 Ver panel: {{ . }}/d/monitoreo-cloud{{ end }}{{ end }}
+{{ define "enlace.en" }}{{ if . }}
+📊 Open dashboard: {{ . }}/d/monitoreo-cloud{{ end }}{{ end }}
+
+{{/* ---------- Telegram (parse_mode HTML) ---------- */}}
+{{ define "telegram.es" }}
+{{- range .Alerts.Firing }}{{ template "icono" .Labels.severity }} <b>{{ template "severidad.es" .Labels.severity }} · {{ .Annotations.summary_es }}</b>
+{{ .Annotations.description_es }}
+{{ end }}
+{{- range .Alerts.Resolved }}✅ <b>RESUELTA · {{ .Annotations.summary_es }}</b>
+Todo volvió a la normalidad.
+{{ end }}
+{{- end }}
+
+{{ define "telegram.en" }}
+{{- range .Alerts.Firing }}{{ template "icono" .Labels.severity }} <b>{{ template "severidad.en" .Labels.severity }} · {{ .Annotations.summary_en }}</b>
+{{ .Annotations.description_en }}
+{{ end }}
+{{- range .Alerts.Resolved }}✅ <b>RESOLVED · {{ .Annotations.summary_en }}</b>
+Everything is back to normal.
+{{ end }}
+{{- end }}
+
+{{/* ---------- Discord (título + mensaje en Markdown) ---------- */}}
+{{ define "discord.titulo.es" }}{{ if eq .Status "firing" }}{{ template "icono" .CommonLabels.severity }} {{ template "severidad.es" .CommonLabels.severity }} · {{ .CommonAnnotations.summary_es }}{{ else }}✅ RESUELTA · {{ .CommonAnnotations.summary_es }}{{ end }}{{ end }}
+{{ define "discord.titulo.en" }}{{ if eq .Status "firing" }}{{ template "icono" .CommonLabels.severity }} {{ template "severidad.en" .CommonLabels.severity }} · {{ .CommonAnnotations.summary_en }}{{ else }}✅ RESOLVED · {{ .CommonAnnotations.summary_en }}{{ end }}{{ end }}
+
+{{ define "discord.es" }}
+{{- range .Alerts.Firing }}{{ .Annotations.description_es }}
+{{ end }}
+{{- range .Alerts.Resolved }}**{{ .Annotations.summary_es }}:** todo volvió a la normalidad.
+{{ end }}
+{{- end }}
+
+{{ define "discord.en" }}
+{{- range .Alerts.Firing }}{{ .Annotations.description_en }}
+{{ end }}
+{{- range .Alerts.Resolved }}**{{ .Annotations.summary_en }}:** everything is back to normal.
+{{ end }}
+{{- end }}
+
+{{/* ---------- Alias: ALERT_LANG vacío -> español ---------- */}}
+{{ define "telegram." }}{{ template "telegram.es" . }}{{ end }}
+{{ define "discord." }}{{ template "discord.es" . }}{{ end }}
+{{ define "discord.titulo." }}{{ template "discord.titulo.es" . }}{{ end }}
+{{ define "enlace." }}{{ template "enlace.es" . }}{{ end }}

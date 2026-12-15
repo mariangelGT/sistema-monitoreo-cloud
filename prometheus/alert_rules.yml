@@ -1,6 +1,10 @@
 # =============================================================================
-# Reglas de alerta obligatorias — Contrato AGENTS.md §3
-# Expresiones y duraciones exactas; no modificar sin PR con [REV] del Integrante A.
+# Reglas de alerta — Contrato AGENTS.md §3
+# Las 3 reglas obligatorias conservan expresión, "for" y severidad exactos;
+# no modificarlas sin PR con [REV] del Integrante A.
+#
+# Textos bilingües: summary_es / description_es / summary_en / description_en.
+# Alertmanager elige el idioma con ALERT_LANG (alertmanager/templates/notificaciones.tmpl).
 # =============================================================================
 
 groups:
@@ -12,8 +16,10 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "App objetivo caída"
-          description: "Prometheus no puede obtener métricas de {{ $labels.instance }} (job app_objetivo) desde hace al menos 15 segundos."
+          summary_es: "La app objetivo está caída"
+          description_es: "Prometheus no logra conectarse con la app ({{ $labels.instance }}) desde hace al menos 15 segundos. Los usuarios no pueden abrir la página."
+          summary_en: "The target app is down"
+          description_en: "Prometheus cannot reach the app ({{ $labels.instance }}) for at least 15 seconds. Users cannot open the page."
 
   - name: host_azure_vm
     rules:
@@ -23,8 +29,10 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Uso alto de CPU en la VM"
-          description: "El uso de CPU en {{ $labels.instance }} es {{ $value | printf \"%.1f\" }}%, por encima del umbral de 75% durante al menos 30 segundos."
+          summary_es: "CPU alta en la VM"
+          description_es: "La CPU de la VM está al {{ $value | printf \"%.1f\" }}%. Lleva más de 30 segundos por encima del límite del 75%."
+          summary_en: "High CPU on the VM"
+          description_en: "The VM CPU is at {{ $value | printf \"%.1f\" }}%. It has been above the 75% limit for more than 30 seconds."
 
       - alert: HostUsoAltoMemoria
         expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
@@ -32,5 +40,21 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Uso alto de memoria en la VM"
-          description: "El uso de memoria en {{ $labels.instance }} es {{ $value | printf \"%.1f\" }}%, por encima del umbral de 80% durante al menos 30 segundos."
+          summary_es: "Memoria alta en la VM"
+          description_es: "La VM está usando el {{ $value | printf \"%.1f\" }}% de su memoria. Lleva más de 30 segundos por encima del límite del 80%."
+          summary_en: "High memory on the VM"
+          description_en: "The VM is using {{ $value | printf \"%.1f\" }}% of its memory. It has been above the 80% limit for more than 30 seconds."
+
+  # Alerta predictiva (adicional al contrato): avisa ANTES de que ocurra el problema.
+  - name: prediccion
+    rules:
+      - alert: HostDiscoLlenoPronto
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 6 * 3600) < 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary_es: "El disco de la VM se llenará pronto"
+          description_es: "Al ritmo de la última hora, el disco principal de la VM se quedará sin espacio en menos de 6 horas."
+          summary_en: "The VM disk will fill up soon"
+          description_en: "At the rate of the last hour, the VM main disk will run out of space in less than 6 hours."
