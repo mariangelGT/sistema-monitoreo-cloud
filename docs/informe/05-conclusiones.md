@@ -8,13 +8,16 @@ Cada conclusión responde a uno de los objetivos específicos de la sección 2, 
 
 ## 5.1 OE1 — Despliegue de la infraestructura
 
-**Criterio:** los 6 contenedores en ejecución, consumo total ≤ 800 MB y solo los puertos 22, 3000 y 8080 abiertos en el NSG.
+**Criterio:** los 7 contenedores en ejecución, consumo total ≤ 848 MB y solo los puertos 22, 3000 y 8080 abiertos en el NSG.
 
-**Evidencia:** Figuras 4.1 y 4.2 (VM y NSG), 4.3 y 4.6 (consumo), y la tabla de consumo de 4.2.
+**Evidencia:** Figuras 4.1 y 4.2 (VM y NSG), 4.3 y 4.6 (consumo), la tabla de consumo de 4.2 y la comprobación de puertos desde Internet (4.2).
 
-**Resultado:** [PENDIENTE: ¿cumplido? Memoria total medida del stack frente a 800 MB]
+**Resultado:**
 
-**Conclusión:** [PENDIENTE] *Guía de redacción:* afirmar si el stack completo cupo en una VM pequeña (B2als v2, 4 GiB) dentro de su presupuesto, cuánto margen quedó y qué significa: un sistema de monitoreo completo puede operar con pocos recursos si se fijan versiones y límites de memoria. La superficie de red mínima ya está comprobada en la Figura 4.2: solo tres puertos expuestos y los servicios internos accesibles únicamente por túnel SSH.
+- **Superficie de red: cumplido.** Desde Internet solo responden Grafana (3000) y la app (8080); los cinco puertos internos no responden (4.2, "Superficie de red comprobada desde Internet").
+- **Memoria:** [PENDIENTE: memoria total medida del stack frente a 848 MB]
+
+**Conclusión:** [PENDIENTE] *Guía de redacción:* afirmar si el stack completo cupo en una VM pequeña (B2als v2, 4 GiB) dentro de su presupuesto, cuánto margen quedó y qué significa: un sistema de monitoreo completo puede operar con pocos recursos si se fijan versiones y límites de memoria. La superficie de red mínima ya está comprobada dos veces: en la configuración (Figura 4.2, solo tres reglas de entrada) y en la práctica (4.2, ningún puerto interno responde desde Internet).
 
 ## 5.2 OE2 — Recolección de métricas
 
@@ -59,6 +62,7 @@ El sistema actual vigila **una VM y una aplicación** con configuración estáti
 **Seguridad (mejoras inmediatas)**
 - **Restringir SSH a IPs conocidas.** Hoy la regla del puerto 22 acepta cualquier origen (Figura 4.2). Limitarla a la IP del administrador, o usar **Azure Bastion**, elimina la exposición más evidente.
 - **HTTPS para Grafana.** Grafana se sirve por HTTP en el puerto 3000. Ponerlo detrás de un proxy inverso con certificado (el mismo Caddy obtiene certificados de forma automática) protege la contraseña de acceso en tránsito.
+- **Cerrar la API de administración de Caddy.** Para exponer sus métricas, Caddy escucha su API de administración en `:2019` dentro de la red Docker. Cualquier contenedor de esa red podría reconfigurarlo. Separar las métricas en su propio puerto y dejar la API solo en `localhost` elimina ese riesgo.
 - **Secretos en un gestor.** Mover el token de Telegram, el webhook de Discord y la contraseña de Grafana del archivo `.env` a **Azure Key Vault** evita que existan como texto plano en la VM y permite rotarlos sin tocarla.
 
 **Más servidores**
@@ -66,7 +70,7 @@ El sistema actual vigila **una VM y una aplicación** con configuración estáti
 - **Un Node Exporter por VM**, agrupando paneles y alertas por instancia. Las reglas actuales ya se evalúan por instancia (la de CPU agrupa con `avg by(instance)` y la de memoria compara cada instancia por separado), así que funcionan sin cambios con varias máquinas y la alerta indica cuál es la afectada.
 
 **Más tiempo de historia y más disponibilidad**
-- **Retención larga.** Prometheus guarda por defecto 15 días en el disco de la VM. Con `remote_write` hacia un almacenamiento externo (Thanos, Grafana Mimir o el **servicio administrado de Prometheus de Azure Monitor**) se conserva la historia aunque se pierda la VM.
+- **Retención larga.** Prometheus está configurado para guardar 7 días en el disco de la VM (`--storage.tsdb.retention.time=7d`). Con `remote_write` hacia un almacenamiento externo (Thanos, Grafana Mimir o el **servicio administrado de Prometheus de Azure Monitor**) se conserva la historia aunque se pierda la VM.
 - **Alta disponibilidad.** Dos réplicas de Prometheus y un clúster de Alertmanager (los nodos se coordinan entre sí para no duplicar avisos) evitan que la caída de una sola máquina deje al equipo sin alertas. Hoy, si la VM cae, el sistema de monitoreo cae con ella y nadie recibe aviso: esa es su principal limitación.
 - **Vigilancia desde fuera.** Un *Blackbox Exporter* o una prueba sintética desde otra región comprobaría la app como la ve un usuario en Internet, y detectaría también una caída de la VM completa.
 

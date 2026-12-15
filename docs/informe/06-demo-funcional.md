@@ -25,7 +25,7 @@
 
 | Tiempo | Quién | Qué se hace | Qué se dice (idea) |
 | :--- | :--- | :--- | :--- |
-| 0:00 – 0:30 | B | Muestra el diagrama de arquitectura (figura 3.1) | «Todo corre en una VM de Azure: seis contenedores con versión fija y límite de memoria. Desde afuera solo se ven Grafana y la app; Prometheus y Alertmanager solo se alcanzan por túnel SSH.» |
+| 0:00 – 0:30 | B | Muestra el diagrama de arquitectura (figura 3.1) | «Todo corre en una VM de Azure: siete contenedores con versión fija y límite de memoria. Desde afuera solo se ven Grafana y la app; Prometheus y Alertmanager solo se alcanzan por túnel SSH.» |
 | 0:30 – 1:15 | B | Recorre el dashboard en reposo: app ARRIBA, 0 alertas, CPU y memoria bajas, memoria por contenedor | «Prometheus consulta cada 15 s a cuatro fuentes. El dashboard se cargó solo al arrancar Grafana, porque está definido como código en el repositorio.» |
 | 1:15 | A | Ejecuta `bash scripts/run-stress-test.sh cpu` (dura 120 s) | «Simulamos una sobrecarga: `stress-ng` ocupa los 2 núcleos.» |
 | 1:15 – 1:45 | B | Señala cómo sube la CPU hasta cruzar la línea discontinua del 75 % | «La línea discontinua es el umbral de la alerta. La regla exige 30 s seguidos por encima para no avisar por un pico.» |
@@ -33,7 +33,7 @@
 | 1:45 – 2:45 | B | Muestra el panel de la app en CAÍDA y espera los mensajes: primero `AppObjetivoCaida` (crítica 🔴), luego `HostUsoAltoCPU` (advertencia 🟠), cada uno en Telegram y en Discord a la vez | «Un solo receptor en Alertmanager envía a los dos canales al mismo tiempo. El mensaje dice qué pasó y trae el enlace al panel.» |
 | 2:45 | A | Ejecuta `docker compose start app-objetivo` | «Recuperamos el servicio.» |
 | 2:45 – 3:45 | B | Muestra que llegan los mensajes ✅ RESUELTA, primero de la app y luego de la CPU, cuando termina el estrés | «Con `send_resolved` el equipo también sabe cuándo puede dejar de preocuparse.» |
-| 3:45 – 4:30 | B | Extensión del proyecto: escribe `/estado` en el grupo y muestra la respuesta; luego `/idioma en` y `/status` | «Además de avisar, el sistema responde. Y los mensajes pueden ir en español o en inglés.» [PENDIENTE: solo si se aprueba el issue #11; si no, mostrar una alerta en inglés (figura de la sección 4)] |
+| 3:45 – 4:30 | B | Extensión del proyecto: escribe `/estado` en el grupo y muestra la respuesta; luego `/idioma en` y `/status` | «Además de avisar, el sistema responde. Y los mensajes pueden ir en español o en inglés.» |
 | 4:30 – 5:00 | A | Cierre: resume las pruebas y muestra la memoria por contenedor tras las pruebas | «Tres escenarios detectados y notificados por dos canales, con todo el stack dentro de su presupuesto de memoria.» |
 
 > La prueba de memoria (`HostUsoAltoMemoria`) **no entra en vivo** por tiempo: dura igual que la de CPU y ocuparía otro minuto y medio. Se muestra con la captura de la Fase 3 (figura 4.10) si el profesor la pide.

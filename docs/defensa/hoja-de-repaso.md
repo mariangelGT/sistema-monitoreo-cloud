@@ -10,8 +10,8 @@ Preguntas que probablemente haga el profesor, con una respuesta corta para cada 
 | :--- | :--- |
 | VM | `vm-monitoreo-cloud`: Standard B2als v2 (2 vCPU, 4 GiB), Ubuntu 24.04, North Central US |
 | Swap | 2 GB (`/swapfile`) |
-| Contenedores | 6: prometheus, grafana, cadvisor, alertmanager, node-exporter, app-objetivo |
-| Memoria | `mem_limit` 256 + 256 + 128 + 64 + 64 + 32 = **800 MB** |
+| Contenedores | 7: prometheus, grafana, cadvisor, alertmanager, node-exporter, app-objetivo y asistente-telegram |
+| Memoria | `mem_limit` 256 + 256 + 128 + 64 + 64 + 32 = 800 MB de monitoreo, + 48 MB del asistente = **848 MB** |
 | Puertos abiertos en el NSG | 22 (SSH), 3000 (Grafana), 8080 (app); todo lo demás bloqueado por `DenyAllInBound` |
 | Solo por túnel SSH | 9090 (Prometheus), 9093 (Alertmanager), 8081 (cAdvisor) |
 | Scrape / evaluación | cada 15 s / cada 15 s |
@@ -84,13 +84,13 @@ Con un túnel SSH, por ejemplo `ssh -L 9090:127.0.0.1:9090 usuario@IP_AZURE`. Es
 **¿Qué mejorarías?**
 Hoy el SSH acepta cualquier origen, y Azure lo marca con advertencia. Se debería restringir a la IP del administrador, o usar Azure Bastion. También agregaría HTTPS delante de Grafana.
 
-## 5. `mem_limit` y el presupuesto de 800 MB
+## 5. `mem_limit` y el presupuesto de 848 MB
 
 **¿Qué hace `mem_limit`?**
 Le pone un techo de memoria al contenedor, mediante *cgroups* del kernel. Si lo supera, el kernel mata ese contenedor (*OOM kill*), no a toda la VM.
 
-**¿Por qué 800 MB en total?**
-La VM tiene 4 GiB y el monitoreo no debe comerse la máquina que vigila. Con 800 MB queda espacio de sobra para el sistema y para la prueba de estrés de memoria.
+**¿Por qué 848 MB en total?**
+La VM tiene 4 GiB y el monitoreo no debe comerse la máquina que vigila. El stack base tiene 800 MB y el asistente suma 48 MB. Queda espacio de sobra para el sistema y para la prueba de estrés de memoria.
 
 **¿Se cumplió?**
 [Responder con el dato medido en la sección 4.2: memoria total del stack en reposo y en el pico.]
@@ -175,7 +175,7 @@ Usar Azure Key Vault en lugar de un archivo `.env`.
 - **Mensajes legibles y bilingües:** las notificaciones dicen qué pasa en lenguaje sencillo, con ícono de gravedad, aviso de recuperación y enlace al panel. Se cambian entre español e inglés con una variable (`ALERT_LANG`).
 - **Dashboard también en inglés,** generado desde la misma definición que el español.
 - **Alerta predictiva de disco:** `predict_linear` proyecta la tendencia de la última hora y avisa si el disco se llenaría en menos de 6 horas, **antes** de que ocurra.
-- [Si se aprobó el issue #11: **asistente en Telegram.** `/estado`, `/alertas`, `/silenciar cpu 30m` e `/idioma en`. No abre puertos, porque consulta a Telegram (*long polling*), y solo responde al grupo del proyecto.]
+- **Asistente en Telegram:** `/estado`, `/alertas`, `/silenciar cpu 30m` e `/idioma en`. No abre puertos, porque consulta a Telegram (*long polling*), y solo responde al grupo del proyecto.
 
 **¿Cómo funciona `predict_linear`?**
 Ajusta una recta (regresión lineal) a los valores de la última hora y calcula el valor dentro de 6 horas. Si da menor que 0, el disco se acabaría antes.

@@ -17,7 +17,7 @@ Para la Fase 3: [`guia-mediciones-fase3.md`](./guia-mediciones-fase3.md) explica
 
 ## Diagramas como imagen
 
-La carpeta [`diagramas/`](./diagramas/) tiene los cuatro diagramas de la sección 3 en tres formatos:
+La carpeta [`diagramas/`](./diagramas/) tiene los cinco diagramas de la sección 3 en tres formatos:
 
 - `.png`, para pegar en Word o en una presentación;
 - `.svg`, en vector, para que no pierda nitidez al imprimir;
@@ -25,7 +25,7 @@ La carpeta [`diagramas/`](./diagramas/) tiene los cuatro diagramas de la secció
 
 La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 
-> Los diagramas de flujo y de secuencia (3.1 y 3.2) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
+> Los diagramas de flujo y de secuencia (3.1, 3.2 y 3.4) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
 
 [`figuras/`](./figuras/) tiene las capturas que usa el informe cuando hace falta una versión distinta a la de `docs/evidencias/`. Por ejemplo, las figuras 4.1 y 4.2 llevan tapados la IP pública, el ID de la suscripción y la cuenta.
 
@@ -45,8 +45,8 @@ Al unir las secciones, la portada pasa a ser una página propia y el anexo se nu
 
 ## Pendientes abiertos
 
-- [ ] Datos institucionales de la portada (escuela, sección, profesor, nombres completos, fecha de entrega).
+- [x] Datos institucionales de la portada (#17, #19). Falta decidir si la fecha queda en el 15 de diciembre o en la fecha real de entrega (31 de diciembre).
 - [ ] Mediciones reales de la VM para las secciones 4 y 5 (consumo en reposo, tiempos de alerta, capturas).
-- [ ] Fragmento de `docker-compose.yml` para el anexo (sección 6.A.4), cuando esté en `main`.
+- [x] `docker-compose.yml` en el anexo (6.A.4), incluido el asistente.
 - [ ] Ensayar el guion de la demo (6.1) con cronómetro y ajustar los tiempos con los medidos en la Fase 3.
-- [ ] Valor de `STRESS_VM_BYTES` usado en la prueba de memoria (la VM tiene 4 GiB; con `400M` no se alcanza el 80%).
+- [ ] Confirmar en la Fase 3 que `STRESS_VM_BYTES=85%` (valor por defecto del script) lleva la RAM por encima del 80 %.

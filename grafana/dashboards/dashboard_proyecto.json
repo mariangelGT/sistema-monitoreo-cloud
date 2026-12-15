@@ -975,6 +975,31 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*asistente-telegram.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
@@ -995,7 +1020,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "Memoria por contenedor",
-      "description": "Fuente: cAdvisor (working set). Presupuesto total del stack: 800 MB.",
+      "description": "Fuente: cAdvisor (working set). Presupuesto total del stack: 848 MB.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1142,6 +1167,31 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#0aac23"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*asistente-telegram.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
                 }
               }
             ]

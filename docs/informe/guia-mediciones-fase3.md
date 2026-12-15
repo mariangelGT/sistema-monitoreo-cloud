@@ -81,7 +81,7 @@ curl -s http://127.0.0.1:9090/api/v1/query \
 - `02-baseline-docker-stats.png` — la salida de `docker stats`.
 - `03-grafana-baseline.png` — dashboard completo en reposo (B, rango "Last 15 minutes").
 - `12-prometheus-targets-up.png` — `http://localhost:9090/targets` por túnel, con los 4 jobs en `UP`. *(Nueva: es la evidencia directa del OE2.)*
-- `13-grafana-contenedores.png` — paneles "CPU por contenedor" y "Memoria por contenedor". *(Nueva: evidencia del presupuesto de 800 MB.)*
+- `13-grafana-contenedores.png` — paneles "CPU por contenedor" y "Memoria por contenedor". *(Nueva: evidencia del presupuesto de 848 MB.)*
 
 ---
 
@@ -137,6 +137,25 @@ Mientras la app está caída, B puede abrir `http://<IP_AZURE>:8080` y verá que
 - `10-alerta-caida-dual.png` — el mensaje critical en Telegram y Discord.
 - `11-alerta-caida-resolved.png` — el resolved en ambos.
 - `14-grafana-disponibilidad.png` — panel "Disponibilidad de la app objetivo", con el tramo rojo de la caída. *(Nueva.)*
+
+---
+
+## 5b. Extensión — Asistente en Telegram (B, sin terminal)
+
+Con el sistema ya en reposo, B escribe en el grupo de Telegram:
+
+1. `/estado`
+2. `/alertas`
+3. `/silenciar cpu 30m`
+4. `/idioma en` y luego `/status`
+5. `/idioma es`, para dejarlo en español
+
+**Captura:**
+- `15-asistente-telegram.png` — la conversación con las respuestas.
+
+Si el asistente no responde, A revisa `docker compose logs asistente-telegram`. Debe aparecer "Asistente iniciado" y ningún error de token.
+
+> El silencio de prueba vence solo a los 30 minutos. Si se va a repetir la prueba de CPU antes de eso, A lo borra desde Alertmanager (`http://localhost:9093/#/silences` por túnel), porque si no, la alerta de CPU no llegará.
 
 ---
 
@@ -209,3 +228,4 @@ Las horas salen de `linea-de-tiempo.log` (pending/firing/resuelta) y de la hora 
 | `12-prometheus-targets-up.png` | 4 targets en UP | A | OE2 |
 | `13-grafana-contenedores.png` | CPU/RAM por contenedor | B | OE1 |
 | `14-grafana-disponibilidad.png` | Tramo rojo de la caída | B | OE3, OE4 |
+| `15-asistente-telegram.png` | Respuestas del asistente (`/estado`, `/silenciar`, inglés) | B | Extensión |

@@ -26,6 +26,7 @@ flowchart TB
                 PROM["prometheus<br/>prom/prometheus:v2.53.0 · 256 MB<br/>127.0.0.1:9090"]
                 AM["alertmanager<br/>prom/alertmanager:v0.27.0 · 64 MB<br/>127.0.0.1:9093"]
                 GRAF["grafana<br/>grafana/grafana:11.1.0 · 256 MB<br/>0.0.0.0:3000"]
+                ASIS["asistente-telegram<br/>python:3.12.8-alpine3.21 · 48 MB<br/>sin puertos"]
             end
         end
     end
@@ -46,12 +47,15 @@ flowchart TB
     GRAF -->|"consultas PromQL"| PROM
     AM -->|"firing + resolved"| TG
     AM -->|"firing + resolved"| DC
+    ASIS -->|"consultas PromQL"| PROM
+    ASIS -->|"crea silencios"| AM
+    ASIS -->|"long polling saliente"| TG
 ```
 
 **Lectura del diagrama**
 
 - **Dos niveles de exposición.** Solo Grafana (3000) y la aplicación (8080) quedan publicados en todas las interfaces de la VM y permitidos por el NSG. Prometheus (9090), Alertmanager (9093) y cAdvisor (8081) se publican únicamente en `127.0.0.1`, y Node Exporter (9100) no se publica: el Integrante A los consulta por túnel SSH y el resto del tráfico ocurre dentro de la red Docker.
-- **Presupuesto de memoria.** La suma de los límites `mem_limit` es **800 MB** (256 + 256 + 128 + 64 + 64 + 32). El consumo real en reposo se reporta en la sección 4. [PENDIENTE: dato de A]
+- **Presupuesto de memoria.** La suma de los límites `mem_limit` es **848 MB**: 800 MB del monitoreo (256 + 256 + 128 + 64 + 64 + 32) más 48 MB del asistente. El consumo real en reposo se reporta en la sección 4. [PENDIENTE: dato de A]
 - **Secretos fuera del repositorio.** El token de Telegram, el chat ID y la URL del webhook de Discord viven solo en el archivo `.env` de la VM; la configuración de Alertmanager se genera desde una plantilla con `envsubst` al desplegar.
 
 ---
@@ -142,7 +146,7 @@ flowchart LR
 
 El mismo mensaje existe en **español e inglés**. El idioma se elige con una sola variable (`ALERT_LANG`) y no hay que cambiar ninguna regla.
 
-> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB no alcanza el 80 %. El script `run-stress-test.sh` permite ajustar `STRESS_VM_BYTES`. [PENDIENTE: valor usado por A en la prueba]
+> **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB (el valor del plan original) no alcanza el 80 %. Por eso `run-stress-test.sh` usa por defecto `STRESS_VM_BYTES=85%`: el 85 % de la memoria disponible en ese momento, sin importar el tamaño de la VM. [PENDIENTE: confirmar en la Fase 3 que con ese valor la RAM superó el 80 %]
 
 ### Tiempo de detección esperado (teórico)
 
@@ -158,3 +162,49 @@ Para `AppObjetivoCaida`, el tiempo entre la caída y la notificación depende de
 Esto da un rango teórico aproximado de **25 a 55 s** desde la caída hasta el mensaje en Telegram y Discord. Es una cota derivada de la configuración, no una medición: el tiempo real medido en la demo se reporta en la sección 4. [PENDIENTE: dato de A]
 
 En las alertas de CPU y memoria el tiempo depende además de cuánto tarda la carga en superar el umbral; en CPU, la expresión promedia la tasa del último minuto (`rate(...[1m])`), lo que suaviza los picos y retrasa un poco el cruce.
+
+---
+
+## 3.4 Asistente de monitoreo en Telegram (ChatOps)
+
+Es la extensión del proyecto: el grupo de Telegram, además de **recibir** alertas, puede **preguntarle** al sistema y **darle órdenes**. El asistente corre como un séptimo contenedor (`asistente-telegram`, 48 MB) dentro de la misma red Docker.
+
+```mermaid
+sequenceDiagram
+    actor U as Equipo (grupo de Telegram)
+    participant T as Telegram
+    participant A as asistente-telegram
+    participant P as Prometheus
+    participant M as Alertmanager
+
+    loop Long polling (sin puertos abiertos)
+        A->>T: getUpdates
+        T-->>A: comandos nuevos
+    end
+    U->>T: /estado
+    A->>P: consultas PromQL (red monitoring-net)
+    P-->>A: valores actuales
+    A->>T: respuesta
+    T-->>U: resumen del sistema
+    U->>T: /silenciar cpu 30m
+    A->>M: POST /api/v2/silences
+    A->>T: confirmación
+```
+
+| Comando (es / en) | Qué hace |
+| :--- | :--- |
+| `/estado` · `/status` | Resumen al instante: app arriba o caída, CPU, memoria, disco, swap, servicios que responden, alertas disparadas y enlace al panel |
+| `/alertas` · `/alerts` | Alertas disparadas o pendientes y desde hace cuánto |
+| `/silenciar cpu 30m` · `/silence cpu 30m` | Crea un silencio en Alertmanager (máximo 24 h), por ejemplo durante un mantenimiento |
+| `/idioma en` · `/language es` | Cambia el idioma de las respuestas |
+
+**Decisiones de seguridad**
+
+- **No abre ningún puerto.** El asistente es quien consulta a Telegram (*long polling*), así que el NSG no cambia y nada entra desde Internet.
+- **Solo responde al grupo del proyecto** (`TELEGRAM_CHAT_ID`); ignora cualquier otro chat.
+- **Permisos mínimos.**
+  - Solo **lee** de Prometheus y solo **crea silencios** en Alertmanager.
+  - No tiene acceso a Docker, así que no puede reiniciar ni borrar nada.
+- **Contenedor endurecido:** sistema de archivos de solo lectura, usuario sin privilegios y sin capacidades de Linux.
+- **Sin dependencias externas.** Usa solo la biblioteca estándar de Python y se prueba en la CI con servidores falsos de Prometheus, Alertmanager y Telegram.
+
