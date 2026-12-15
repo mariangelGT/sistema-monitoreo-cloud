@@ -40,7 +40,7 @@ Caracas, 15 de diciembre de 2026
 3. Diagramas: arquitectura, flujo de métricas y pipeline de alertas
 4. Impresiones: capturas comentadas y análisis de resultados
 5. Conclusiones: una por objetivo, conclusión general y mejoras futuras
-6. Demo funcional: guion de 5 minutos y configuraciones clave
+6. Demo funcional: validación en vivo y configuraciones clave
 
 ## 1.3 Introducción
 
@@ -216,21 +216,9 @@ En el plano profesional, esta experiencia refleja directamente el trabajo real e
 
 # 6. Demo funcional
 
-## 6.1 Guion de 5 minutos
+La demostración en vivo comprueba el funcionamiento completo del sistema en la VM de Azure: verificación de servicios activos, inducción controlada de fallas (estrés de CPU y caída de la aplicación), recepción simultánea de alertas y recuperación en Telegram y Discord, y consulta en tiempo real mediante el asistente ChatOps.
 
-| Tiempo | Quién | Qué se hace |
-| :--- | :--- | :--- |
-| 0:00 – 0:30 | B | Presenta la arquitectura (diagrama 3.1). |
-| 0:30 – 1:15 | B | Recorre el dashboard en reposo. |
-| 1:15 – 1:45 | A | Lanza la prueba de CPU (`run-stress-test.sh cpu`); B muestra cómo sube la CPU hasta cruzar el 75 %. |
-| 1:45 – 2:45 | A | Detiene la app (`docker compose stop app-objetivo`); B muestra las alertas de caída y de CPU llegando a Telegram y Discord. |
-| 2:45 – 3:45 | A | Levanta la app; B muestra los avisos ✅ RESUELTA. |
-| 3:45 – 4:30 | B | Usa el asistente: `/estado` e `/idioma en`. |
-| 4:30 – 5:00 | A | Cierre: resultados y memoria por contenedor. |
-
-Si algo falla en vivo, se muestran las capturas de la sección 4.
-
-## 6.2 Configuraciones clave
+## Configuraciones clave
 
 Todas las configuraciones están en el repositorio del proyecto. Las más importantes son:
 
