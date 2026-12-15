@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant P as Prometheus<br/>(TSDB)
+    participant NE as node-exporter:9100
+    participant C as cadvisor:8080
+    participant APP as app-objetivo:2019
+    participant G as Grafana
+    actor U as Usuario (navegador)
+
+    loop Cada 15 s (scrape_interval)
+        P->>NE: GET /metrics
+        NE-->>P: CPU, memoria, swap, disco, red del host
+        P->>C: GET /metrics
+        C-->>P: CPU y memoria por contenedor
+        P->>APP: GET /metrics
+        APP-->>P: métricas de Caddy
+        Note over P: Por cada target guarda up = 1 si respondió<br/>o up = 0 si falló
+    end
+
+    loop Cada 15 s (evaluation_interval)
+        Note over P: Evalúa las reglas de alert_rules.yml
+    end
+
+    loop Cada 10 s (refresco del dashboard)
+        U->>G: Abre http://IP_AZURE:3000
+        G->>P: Consultas PromQL (datasource uid prometheus)
+        P-->>G: Series de tiempo
+        G-->>U: Paneles actualizados
+    end

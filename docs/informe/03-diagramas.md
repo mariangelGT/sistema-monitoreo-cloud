@@ -131,6 +131,16 @@ flowchart LR
 | `AppObjetivoCaida` | critical | `up{job="app_objetivo"} == 0` | 15 s | Detener el contenedor `app-objetivo` |
 | `HostUsoAltoCPU` | warning | `100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75` | 30 s | `stress-ng --cpu 2` |
 | `HostUsoAltoMemoria` | warning | `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80` | 30 s | `stress-ng --vm 1 --vm-bytes <STRESS_VM_BYTES>` |
+| `HostDiscoLlenoPronto` *(extensión)* | warning | `predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 6 * 3600) < 0` | 10 min | No se provoca en la demo. Es **predictiva**: avisa cuando, al ritmo de la última hora, el disco se llenaría en menos de 6 horas, antes de que ocurra el problema |
+
+**Mensajes que se entienden.** Las notificaciones no muestran las etiquetas internas de Prometheus. Usan una plantilla propia (`alertmanager/templates/notificaciones.tmpl`) que arma un mensaje corto:
+
+- un ícono según la gravedad (🔴 crítica, 🟠 advertencia);
+- qué pasa y qué revisar, en lenguaje sencillo;
+- un aviso ✅ cuando se resuelve;
+- un enlace directo al panel de Grafana.
+
+El mismo mensaje existe en **español e inglés**. El idioma se elige con una sola variable (`ALERT_LANG`) y no hay que cambiar ninguna regla.
 
 > **Nota sobre la prueba de memoria:** la VM tiene 4 GiB de RAM, así que reservar 400 MB no alcanza el 80 %. El script `run-stress-test.sh` permite ajustar `STRESS_VM_BYTES`. [PENDIENTE: valor usado por A en la prueba]
 
