@@ -1,0 +1,11 @@
+               total        used        free      shared  buff/cache   available
+Mem:            3906         863         426           4        2902        3042
+Swap:           2047           0        2047
+
+NAME      TYPE SIZE USED PRIO
+/swapfile file   2G   0B   -1
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  6.1G   22G  22% /
+
+ 22:32:36 up  6:15,  2 users,  load average: 0.28, 0.14, 0.13

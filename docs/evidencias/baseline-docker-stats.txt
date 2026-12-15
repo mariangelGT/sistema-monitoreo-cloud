@@ -1,0 +1,8 @@
+NAME                 CPU %     MEM USAGE / LIMIT   MEM %
+asistente-telegram   0.00%     13.93MiB / 48MiB    29.02%
+grafana              0.96%     55.25MiB / 256MiB   21.58%
+app-objetivo         0.00%     12.76MiB / 32MiB    39.88%
+prometheus           0.17%     35.84MiB / 256MiB   14.00%
+alertmanager         0.06%     15.16MiB / 64MiB    23.69%
+cadvisor             0.00%     23.04MiB / 128MiB   18.00%
+node-exporter        0.00%     7.98MiB / 64MiB     12.47%
