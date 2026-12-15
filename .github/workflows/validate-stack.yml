@@ -70,7 +70,37 @@ jobs:
             grep -q 'discord_configs' /tmp/alertmanager.generated.yml || { echo "::error::Falta discord_configs"; exit 1; }
             [ "$(grep -c 'send_resolved: true' /tmp/alertmanager.generated.yml)" -ge 2 ] || { echo "::error::send_resolved: true debe estar en ambos canales"; exit 1; }
             chmod 644 /tmp/alertmanager.generated.yml
-            docker run --rm --entrypoint amtool -v /tmp/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
+            tpl_mount=""
+            [ -d alertmanager/templates ] && tpl_mount="-v $PWD/alertmanager/templates:/etc/alertmanager/templates:ro"
+            docker run --rm --entrypoint amtool -v /tmp/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro $tpl_mount prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
+          fi
+
+      - name: Renderizar mensajes de alerta (si existen plantillas)
+        run: |
+          shopt -s nullglob
+          if [ -d alertmanager/templates ] && [ -d alertmanager/test ]; then
+            render() {  # $1 = texto de plantilla, $2 = archivo de datos, $3 = text|html
+              docker run --rm --entrypoint amtool \
+                -v "$PWD/alertmanager/templates:/etc/alertmanager/templates:ro" \
+                -v "$PWD/alertmanager/test:/datos:ro" \
+                prom/alertmanager:v0.27.0 template render \
+                --template.glob='/etc/alertmanager/templates/*.tmpl' \
+                --template.type="$3" --template.data="/datos/$2" --template.text="$1"
+            }
+            url="http://IP_AZURE:3000"
+            for datos in alertmanager/test/*.json; do
+              d=$(basename "$datos")
+              for lang in es en ""; do
+                echo "::group::$d · idioma '${lang:-vacío -> es}'"
+                echo "--- Telegram"
+                render "{{ template \"telegram.$lang\" . }}{{ template \"enlace.$lang\" \"$url\" }}" "$d" html
+                echo "--- Discord (título)"
+                render "{{ template \"discord.titulo.$lang\" . }}" "$d" text
+                echo "--- Discord (mensaje)"
+                render "{{ template \"discord.$lang\" . }}{{ template \"enlace.$lang\" \"$url\" }}" "$d" text
+                echo "::endgroup::"
+              done
+            done
           fi
 
       - name: Validar dashboards Grafana JSON (si existen)
