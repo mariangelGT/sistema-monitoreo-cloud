@@ -170,9 +170,9 @@ Alertmanager registró **6 notificaciones enviadas por canal y 0 fallidas**. Des
 
 **Lecciones aprendidas**
 
-1. **Alertmanager no lee variables de entorno.** Por eso su configuración se guarda como plantilla y se completa en la VM con los secretos al desplegar.
-2. **La prueba debe durar más que la detección.** Con los valores iniciales las alertas casi no llegaban a dispararse. Se ajustaron a 60 s de caída, 120 s de carga y el 85 % de la memoria disponible.
-3. **Los secretos también se cuidan fuera del código.** El token del bot y el webhook de Discord llegaron a circular en capturas por mensajería, así que Discord se migró a un servidor nuevo con su propio webhook y bot.
+1. **Medir antes de alertar y calibrar los umbrales.** Una alerta útil equilibra rapidez con estabilidad: el tiempo de espera (`for`) y la duración de las pruebas deben calibrarse para evitar falsas alarmas ante picos breves.
+2. **La seguridad se diseña desde la arquitectura.** Separar credenciales del código (`.env` fuera de Git) y exponer únicamente los puertos estrictamente necesarios en el firewall reduce la superficie de exposición desde el primer día.
+3. **Sincronizar referencias entre entornos.** Trabajar con una zona horaria consistente entre el servidor y los equipos locales evita confusiones al correlacionar eventos, registros y capturas.
 
 # 5. Conclusiones
 
@@ -201,9 +201,11 @@ Los tres escenarios generaron su alerta y su recuperación en Telegram y en Disc
 
 ## 5.5 Conclusión general
 
-Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. También fuimos más allá de lo pedido: un asistente que responde consultas, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio.
+Logramos un sistema de monitoreo y alerta temprana que funciona por completo en la nube, detecta fallas en segundos y avisa por dos canales. Para acercar la solución a un entorno de operación real y facilitar su gestión diaria, se incorporaron además un asistente interactivo en Telegram y Discord, mensajes en español e inglés, una alerta predictiva de disco y validaciones automáticas en cada cambio del repositorio.
 
 La lección principal es que monitorear no es solo instalar herramientas: hay que decidir cuánto debe durar un problema para avisar, qué se expone a Internet y cómo se protegen los secretos.
+
+En el plano profesional, esta experiencia refleja directamente el trabajo real en áreas como DevOps, SRE e ingeniería *cloud*, donde la observabilidad y la respuesta temprana permiten sostener acuerdos de nivel de servicio (SLA) y tomar decisiones basadas en métricas reales. Como futuros ingenieros informáticos, nos deja el hábito de diseñar sistemas no solo funcionales, sino operables, seguros y mantenibles en producción.
 
 ## 5.6 Escalabilidad y mejoras futuras
 
