@@ -25,7 +25,9 @@ La carpeta [`diagramas/`](./diagramas/) tiene los cinco diagramas de la sección
 
 La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 
-> Los diagramas de flujo y de secuencia (3.1, 3.2 y 3.4) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
+El diagrama 3.1 (arquitectura) es la excepción: está dibujado directamente en el `.svg`, ajustado al ancho de una hoja carta, y el `.png` se obtiene de él.
+
+> Los diagramas de flujo y de secuencia (3.2 y 3.4) se pueden editar caja por caja en Excalidraw. Los de estados y del pipeline (3.3a y 3.3b) se abren como una sola imagen: se pueden mover y anotar, pero no editar caja por caja.
 
 [`figuras/`](./figuras/) tiene las capturas que usa el informe cuando hace falta una versión distinta a la de `docs/evidencias/`. Por ejemplo, las figuras 4.1 y 4.2 llevan tapados la IP pública, el ID de la suscripción y la cuenta. Las figuras 4.3 a 4.16 las genera `preparar_figuras.py` a partir de las capturas de la Fase 3: reemplaza la IP por `<IP_AZURE>`, recorta la barra del navegador y une Telegram y Discord en una sola imagen.
 
@@ -35,7 +37,7 @@ La fuente es el `.mmd`, que es el mismo Mermaid de `03-diagramas.md`.
 2. **Unir las secciones** en un solo Markdown:
    - Borrador, con cada `[PENDIENTE]` resaltado en amarillo y un recuadro en cada captura que falta: `python docs/informe/generar_informe.py`.
    - Versión final, que se niega a generarse si queda algún `[PENDIENTE]` o falta una imagen: `python docs/informe/generar_informe.py --final`.
-   - Versión reducida (unas 16 páginas, mismas 6 secciones con lo esencial), escrita en `informe-reducido.md`: `python docs/informe/generar_informe.py --final --reducido`.
+   - Versión reducida (secciones 1 a 5 con lo esencial, sin la demo funcional), escrita en `informe-reducido.md`: `python docs/informe/generar_informe.py --final --reducido`.
 3. **Convertir a PDF** tamaño carta. Con la herramienta `make-pdf` de gstack (los diagramas Mermaid salen en vector):
    ```bash
    pdf generate <salida>/informe-completo.md informe.pdf --page-size letter --margins 2.5cm --no-confidential

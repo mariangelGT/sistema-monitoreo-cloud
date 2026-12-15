@@ -1,6 +1,6 @@
 # 3. Diagramas
 
-Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `prometheus/`, `alertmanager/`, `grafana/`) y los datos de la VM visibles en las capturas de `docs/evidencias/`. La IP pública no se incluye porque cambia si la VM se desasigna; se escribe `<IP_AZURE>`.
+Los diagramas reflejan la configuración del repositorio (`prometheus/`, `alertmanager/`, `grafana/`) y los datos de la VM visibles en las capturas de `docs/evidencias/`. La IP pública no se incluye porque cambia si la VM se desasigna; se escribe `<IP_AZURE>`.
 
 > Los diagramas se validaron contra la VM desplegada en la Fase 3: los 7 contenedores, los puertos y los flujos coinciden con lo observado en la sección 4.
 
@@ -8,54 +8,11 @@ Los diagramas reflejan la configuración del repositorio (`AGENTS.md`, `promethe
 
 ## 3.1 Arquitectura de la solución en Azure
 
-```mermaid page=portrait
-flowchart TB
-    subgraph Local["Equipos locales (Local-Light): sin Docker ni VMs"]
-        A["Integrante A<br/>Dell Inspiron 15<br/>Terminal SSH"]
-        B["Integrante B<br/>HP EliteBook i5<br/>Navegador web"]
-    end
-
-    subgraph Azure["Microsoft Azure · Azure for Students · North Central US · rg-monitoreo-cloud"]
-        NSG["NSG vm-monitoreo-cloud-nsg<br/>Entrada permitida: 22 SSH · 3000 Grafana · 8080 App<br/>Resto: DenyAllInBound"]
-
-        subgraph VM["VM vm-monitoreo-cloud · Ubuntu Server 24.04 LTS · Standard B2als v2 (2 vCPU, 4 GiB) · Swap 2 GB"]
-            subgraph Net["Red Docker monitoring-net (bridge)"]
-                APP["app-objetivo<br/>caddy:2.8-alpine · 32 MB<br/>0.0.0.0:8080 → :80<br/>métricas :2019 (interno)"]
-                NE["node-exporter<br/>prom/node-exporter:v1.8.1 · 64 MB<br/>:9100 (interno)"]
-                CAD["cadvisor<br/>gcr.io/cadvisor/cadvisor:v0.49.1 · 128 MB<br/>127.0.0.1:8081 → :8080"]
-                PROM["prometheus<br/>prom/prometheus:v2.53.0 · 256 MB<br/>127.0.0.1:9090"]
-                AM["alertmanager<br/>prom/alertmanager:v0.27.0 · 64 MB<br/>127.0.0.1:9093"]
-                GRAF["grafana<br/>grafana/grafana:11.1.0 · 256 MB<br/>0.0.0.0:3000"]
-                ASIS["asistente-telegram<br/>python:3.12.8-alpine3.21 · 48 MB<br/>sin puertos"]
-            end
-        end
-    end
-
-    subgraph Canales["Canales de notificación"]
-        TG["Telegram Bot"]
-        DC["Discord<br/>(webhook + bot)"]
-    end
-
-    A -->|"SSH :22 + túneles a :9090 y :9093"| NSG
-    B -->|"HTTP :3000 (Grafana) y :8080 (App)"| NSG
-    NSG --> GRAF
-    NSG --> APP
-    PROM -->|"scrape 15 s"| NE
-    PROM -->|"scrape 15 s"| CAD
-    PROM -->|"scrape 15 s"| APP
-    PROM -->|"alertas"| AM
-    GRAF -->|"consultas PromQL"| PROM
-    AM -->|"firing + resolved"| TG
-    AM -->|"firing + resolved"| DC
-    ASIS -->|"consultas PromQL"| PROM
-    ASIS -->|"crea silencios"| AM
-    ASIS -->|"long polling saliente"| TG
-    ASIS -->|"API REST saliente"| DC
-```
+![Arquitectura de la solución en Azure](diagramas/3-1-arquitectura-azure.png){page=portrait}
 
 **Lectura del diagrama**
 
-- **Dos niveles de exposición.** Solo Grafana (3000) y la aplicación (8080) quedan publicados en todas las interfaces de la VM y permitidos por el NSG. Prometheus (9090), Alertmanager (9093) y cAdvisor (8081) se publican únicamente en `127.0.0.1`, y Node Exporter (9100) no se publica: el Integrante A los consulta por túnel SSH y el resto del tráfico ocurre dentro de la red Docker.
+- **Dos niveles de exposición.** Solo Grafana (3000) y la aplicación (8080) quedan publicados en todas las interfaces de la VM y permitidos por el NSG. Prometheus (9090), Alertmanager (9093) y cAdvisor (8081) se publican únicamente en `127.0.0.1`, y Node Exporter (9100) no se publica: se consultan por túnel SSH y el resto del tráfico ocurre dentro de la red Docker.
 - **Presupuesto de memoria.** La suma de los límites `mem_limit` es **848 MB**: 800 MB del monitoreo (256 + 256 + 128 + 64 + 64 + 32) más 48 MB del asistente. En reposo el stack usó 164 MiB, el 19 % de ese presupuesto (sección 4.2).
 - **Secretos fuera del repositorio.** El token de Telegram, el chat ID y la URL del webhook de Discord viven solo en el archivo `.env` de la VM; la configuración de Alertmanager se genera desde una plantilla con `envsubst` al desplegar.
 
