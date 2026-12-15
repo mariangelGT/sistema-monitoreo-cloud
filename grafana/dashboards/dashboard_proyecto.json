@@ -45,7 +45,20 @@
       }
     ]
   },
-  "links": [],
+  "links": [
+    {
+      "title": "🌐 English",
+      "type": "link",
+      "url": "/d/monitoreo-cloud-en",
+      "icon": "dashboard",
+      "targetBlank": false,
+      "keepTime": true,
+      "includeVars": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
   "panels": [
     {
       "id": 1,
